@@ -72,24 +72,3 @@ async def notify_warden_created(
         subject="Selamat Datang ke Sistem Log Tugas Warden",
         html_content=html,
     )
-
-
-async def notify_substitution(
-    to_email: str,
-    duty_warden_name: str,
-    submitted_by_name: str,
-    date: str,
-    hostel: str,
-) -> bool:
-    html = _render_template(
-        "substitution_notice.html",
-        duty_warden_name=duty_warden_name,
-        submitted_by_name=submitted_by_name,
-        date=date,
-        hostel=hostel,
-    )
-    return await send_email(
-        to_email=to_email,
-        subject="Notifikasi Penggantian Tugasan Warden",
-        html_content=html,
-    )

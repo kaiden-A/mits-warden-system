@@ -37,12 +37,16 @@ export default function TodayCard({ reportStatus, isScheduled, onGoToday }: {
             <h3 className="font-heading font-semibold text-sm sm:text-base">
               Belum ada laporan hari ini{isScheduled ? ' — Anda bertugas' : ''}
             </h3>
-            <p className="text-xs sm:text-sm text-dim-text">Sila hantar laporan.</p>
+            <p className="text-xs sm:text-sm text-dim-text">
+              {isScheduled ? 'Sila hantar laporan.' : 'Warden lain yang dijadualkan untuk hari ini.'}
+            </p>
           </div>
-          <button type="button" onClick={onGoToday}
-            className="px-4 py-2.5 sm:px-2.5 sm:py-1.5 text-xs font-semibold rounded bg-brass text-white hover:bg-brass-deep transition-colors flex-shrink-0">
-            Buat Laporan
-          </button>
+          {isScheduled && (
+            <button type="button" onClick={onGoToday}
+              className="px-4 py-2.5 sm:px-2.5 sm:py-1.5 text-xs font-semibold rounded bg-brass text-white hover:bg-brass-deep transition-colors flex-shrink-0">
+              Buat Laporan
+            </button>
+          )}
         </>
       )}
     </div>

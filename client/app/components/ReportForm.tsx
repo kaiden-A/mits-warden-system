@@ -20,15 +20,12 @@ interface ReportFormProps {
   wardenName: string;
   wardenHostel: string;
   dateStr: string;
-  scheduledWardenName?: string | null;
-  isSubstitution?: boolean;
   isReadOnly: boolean;
   saving?: boolean;
   onSave: (data: any, status: string) => void;
 }
 
-export default function ReportForm({ report, wardenName, wardenHostel, dateStr, scheduledWardenName, isSubstitution, isReadOnly, saving, onSave }: ReportFormProps) {
-  const [inspectionTime, setInspectionTime] = useState(report?.inspection_time || '');
+export default function ReportForm({ report, wardenName, wardenHostel, dateStr, isReadOnly, saving, onSave }: ReportFormProps) {
   const [aduanKerosakan, setAduanKerosakan] = useState(report?.aduan_kerosakan || 'TKD');
   const [students, setStudents] = useState<StudentEntry[]>([]);
   const [lainLain, setLainLain] = useState(() => splitMuridSakit(report?.murid_sakit));
@@ -83,7 +80,6 @@ export default function ReportForm({ report, wardenName, wardenHostel, dateStr, 
 
     return {
       date: dateStr,
-      inspection_time: inspectionTime || null,
       ratings: Object.keys(ratingsData).length > 0 ? ratingsData : null,
       aduan_kerosakan: aduanKerosakan || 'TKD',
       murid_sakit: muridSakit,
@@ -104,13 +100,6 @@ export default function ReportForm({ report, wardenName, wardenHostel, dateStr, 
         </div>
       </div>
 
-      {isSubstitution && !isReadOnly && scheduledWardenName && (
-        <div className="flex items-center gap-2 px-4 py-2.5 mb-4 bg-brass-wash border border-paper-line border-l-[3px] border-l-brass rounded text-sm">
-          <span className="material-symbols-outlined text-brass-deep text-lg">info</span>
-          <span>Anda melaporkan <strong>bagi pihak {scheduledWardenName}</strong>. Beliau dijadualkan bertugas hari ini.</span>
-        </div>
-      )}
-
       {!isReadOnly && (
         <div className="flex gap-2 pb-4 mb-4 sm:mb-5 border-b border-paper-line">
           <button type="button" onClick={() => onSave(collectData(), 'draft')} disabled={saving}
@@ -127,7 +116,7 @@ export default function ReportForm({ report, wardenName, wardenHostel, dateStr, 
       )}
 
       <div className="bg-paper-raised border border-paper-line rounded-lg p-4 sm:p-5">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 pb-4 mb-4 sm:mb-5 border-b border-paper-line">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 pb-4 mb-4 sm:mb-5 border-b border-paper-line">
           <div>
             <label className="block text-[0.62rem] sm:text-[0.66rem] font-semibold uppercase tracking-wider text-dim-text mb-1">Tarikh</label>
             <div className="px-2 py-1.5 sm:px-2.5 sm:py-2 bg-paper rounded text-xs sm:text-sm font-medium">{dateStr}</div>
@@ -143,12 +132,6 @@ export default function ReportForm({ report, wardenName, wardenHostel, dateStr, 
           <div>
             <label className="block text-[0.62rem] sm:text-[0.66rem] font-semibold uppercase tracking-wider text-dim-text mb-1">Asrama</label>
             <div className="px-2 py-1.5 sm:px-2.5 sm:py-2 bg-paper rounded text-xs sm:text-sm font-medium truncate">{wardenHostel}</div>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <label className="block text-[0.62rem] sm:text-[0.66rem] font-semibold uppercase tracking-wider text-dim-text mb-1">Masa</label>
-            <input type="time" value={inspectionTime} disabled={isReadOnly}
-              onChange={e => setInspectionTime(e.target.value)}
-              className="w-full px-2 py-1.5 sm:px-2.5 sm:py-2 border border-paper-line rounded bg-white text-xs sm:text-sm text-ink-text outline-none focus-visible:border-brass min-h-[38px]" />
           </div>
         </div>
 

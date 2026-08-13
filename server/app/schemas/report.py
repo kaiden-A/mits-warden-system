@@ -37,7 +37,6 @@ class ApprovalLogEntry(BaseModel):
 
 class ReportCreate(BaseModel):
     date: date
-    inspection_time: time | None = None
     status: str = "draft"
     ratings: RatingsMap | None = None
     aduan_kerosakan: str = "TKD"
@@ -61,7 +60,6 @@ class ReportCreate(BaseModel):
 
 
 class ReportUpdate(BaseModel):
-    inspection_time: time | None = None
     ratings: RatingsMap | None = None
     aduan_kerosakan: str | None = None
     murid_sakit: str | None = None

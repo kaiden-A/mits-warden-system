@@ -14,6 +14,7 @@ import ReportForm from '@/app/components/ReportForm';
 import NoReportCard from './components/NoReportCard';
 import RecordedReportCard from './components/RecordedReportCard';
 import ReportDetailModal from './components/ReportDetailModal';
+import type { RosterDay } from '../dashboard/types';
 
 function TodayPageInner() {
   const { user } = useAuth();
@@ -24,6 +25,7 @@ function TodayPageInner() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [detailReport, setDetailReport] = useState<ReportDetail | null>(null);
+  const [roster, setRoster] = useState<RosterDay[]>([]);
 
   const searchParams = useSearchParams();
   const paramDate = searchParams.get('date');
@@ -33,14 +35,24 @@ function TodayPageInner() {
   useEffect(() => {
     const target = fromISO(todayStr);
     const todayWeekStart = iso(new Date(target.getFullYear(), target.getMonth(), target.getDate() - target.getDay() + 1));
-    apiGet('/api/reports', { week_start: todayWeekStart })
-      .then((reports: ReportDetail[]) => {
-        const todayReport = reports.find(r => r.date === todayStr);
-        if (todayReport) {
-          setReportId(todayReport.id);
-          return apiGet(`/api/reports/${todayReport.id}`).then(setReport);
+    Promise.allSettled([
+      apiGet('/api/reports', { week_start: todayWeekStart }),
+      apiGet('/api/roster', { week_start: todayWeekStart }),
+    ])
+      .then(results => {
+        if (results[0].status === 'fulfilled') {
+          const reports = results[0].value as ReportDetail[];
+          const todayReport = reports.find(r => r.date === todayStr);
+          if (todayReport) {
+            setReportId(todayReport.id);
+            apiGet(`/api/reports/${todayReport.id}`).then(setReport);
+          } else {
+            setReport(null);
+          }
         }
-        setReport(null);
+        if (results[1].status === 'fulfilled') {
+          setRoster(results[1].value.days || []);
+        }
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -130,31 +142,68 @@ function TodayPageInner() {
 
   const dateLabel = fmtLong(fromISO(todayStr));
 
-  if (showForm || (!report && !showForm)) {
-    if (!showForm && !report) {
+  const rosterDay = roster.find(r => r.date === todayStr);
+  const onDuty = rosterDay
+    ? user?.hostel === 'Asrama Putera'
+      ? rosterDay.putera?.id === user?.id
+      : rosterDay.puteri?.id === user?.id
+    : null;
+  const dutyWardenName = rosterDay
+    ? user?.hostel === 'Asrama Putera'
+      ? rosterDay.putera?.name || ''
+      : rosterDay.puteri?.name || ''
+    : '';
+
+  if (showForm && user && (onDuty === true || !!report)) {
+    return (
+      <ReportForm
+        report={report}
+        wardenName={user.name}
+        wardenHostel={user.hostel || ''}
+        dateStr={todayStr}
+        isReadOnly={false}
+        saving={saving}
+        onSave={handleSave}
+      />
+    );
+  }
+
+  if (!report) {
+    if (onDuty === false) {
       return (
         <div>
           <PageHeader eyebrow={dateLabel} title="Laporan Hari Ini" />
-          <NoReportCard onStart={() => setShowForm(true)} />
+          <div className="bg-paper-raised border border-paper-line rounded-lg p-6 sm:p-8 text-center">
+            <span className="material-symbols-outlined text-4xl sm:text-5xl text-dim-text opacity-40 mb-3 block">event_busy</span>
+            <h3 className="font-heading font-semibold text-base sm:text-lg mb-2">Anda tidak bertugas pada tarikh ini</h3>
+            <p className="text-sm text-dim-text max-w-xs mx-auto mb-2">
+              {dutyWardenName ? `Warden yang dijadualkan untuk tarikh ini ialah ${dutyWardenName}.` : 'Hanya warden yang dijadualkan boleh menulis laporan.'}
+            </p>
+            <p className="text-xs text-dim-text max-w-xs mx-auto">Laporan untuk tarikh ini hanya boleh diisi oleh warden yang bertugas.</p>
+          </div>
         </div>
       );
     }
 
-    if (showForm && user) {
+    if (onDuty === null) {
       return (
-        <ReportForm
-          report={report}
-          wardenName={user.name}
-          wardenHostel={user.hostel || ''}
-          dateStr={todayStr}
-          scheduledWardenName={null}
-          isSubstitution={false}
-          isReadOnly={false}
-          saving={saving}
-          onSave={handleSave}
-        />
+        <div>
+          <PageHeader eyebrow={dateLabel} title="Laporan Hari Ini" />
+          <div className="bg-paper-raised border border-paper-line rounded-lg p-6 sm:p-8 text-center">
+            <span className="material-symbols-outlined text-4xl sm:text-5xl text-dim-text opacity-40 mb-3 block">calendar_month</span>
+            <h3 className="font-heading font-semibold text-base sm:text-lg mb-2">Tiada jadual warden untuk tarikh ini</h3>
+            <p className="text-sm text-dim-text max-w-xs mx-auto">Sila hubungi pentadbir untuk menetapkan jadual.</p>
+          </div>
+        </div>
       );
     }
+
+    return (
+      <div>
+        <PageHeader eyebrow={dateLabel} title="Laporan Hari Ini" />
+        <NoReportCard onStart={() => setShowForm(true)} />
+      </div>
+    );
   }
 
   if (report && !showForm) {

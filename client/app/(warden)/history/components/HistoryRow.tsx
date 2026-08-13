@@ -4,9 +4,10 @@ import Stamp from '@/app/components/Stamp';
 import { iso, malayDay, fmtTime } from '@/app/lib/constants';
 import type { ReportDetail } from '@/app/lib/types';
 
-export default function HistoryRow({ day, report, onAdd, onOpen }: {
+export default function HistoryRow({ day, report, canAdd, onAdd, onOpen }: {
   day: Date;
   report: ReportDetail | undefined;
+  canAdd: boolean;
   onAdd: (ds: string) => void;
   onOpen: (id: string) => void;
 }) {
@@ -24,9 +25,11 @@ export default function HistoryRow({ day, report, onAdd, onOpen }: {
       {!r ? (
         <>
           <div className="flex-1 min-w-0">
-            <div className="text-sm text-dim-text italic">{isFuture ? 'Belum sampai masa' : 'Tiada laporan'}</div>
+            <div className="text-sm text-dim-text italic">
+              {isFuture ? 'Belum sampai masa' : canAdd ? 'Tiada laporan' : 'Bukan hari bertugas anda'}
+            </div>
           </div>
-          {!isFuture && (
+          {!isFuture && canAdd && (
             <button type="button" onClick={() => onAdd(ds)}
               className="px-3 py-2 text-xs font-semibold border border-paper-line rounded bg-transparent text-ink-text hover:bg-paper transition-colors flex-shrink-0">
               Tambah Entri

@@ -6,9 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.report import ApprovalLog, Report, ReportRating
 from app.models.user import User
-from app.services.email_service import notify_substitution
 from app.services.roster_service import get_roster_for_date
-from app.utils.timezone import MALAYSIA_TZ
+from app.utils.timezone import MALAYSIA_TZ, now_malaysia
 
 SECTION_ITEM_KEYS = {
     "rutinAktivitiMurid": [
@@ -110,15 +109,17 @@ async def create_report(
     else:
         duty_warden_id = roster_entry.puteri_warden_id
 
-    is_substitution = current_user.id != duty_warden_id
+    if current_user.id != duty_warden_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Anda tidak bertugas pada tarikh ini. Hanya warden yang dijadualkan boleh menulis laporan.",
+        )
 
     report = Report(
         date=report_date,
         hostel=hostel,
         submitted_by=current_user.id,
         duty_warden_id=duty_warden_id,
-        is_substitution=is_substitution,
-        inspection_time=report_data.get("inspection_time"),
         status=report_data.get("status", "draft"),
         aduan_kerosakan=report_data.get("aduan_kerosakan", "TKD"),
         murid_sakit=report_data.get("murid_sakit", "TLB"),
@@ -131,6 +132,7 @@ async def create_report(
         now = datetime.now(timezone.utc)
         report.submitted_at = now
         report.is_late = _is_late(report.date, now)
+        report.inspection_time = now_malaysia().time()
 
     db.add(report)
     await db.flush()
@@ -168,17 +170,6 @@ async def create_report(
     await db.commit()
     await db.refresh(report)
 
-    if report.is_substitution and report.status == "submitted":
-        duty_warden = await db.get(User, report.duty_warden_id)
-        if duty_warden:
-            await notify_substitution(
-                to_email=duty_warden.email,
-                duty_warden_name=duty_warden.name,
-                submitted_by_name=current_user.name,
-                date=report.date.isoformat(),
-                hostel=report.hostel,
-            )
-
     return report
 
 
@@ -213,7 +204,6 @@ async def update_report(
         )
 
     for field in (
-        "inspection_time",
         "aduan_kerosakan",
         "murid_sakit",
         "kawalan_keselamatan",
@@ -301,6 +291,7 @@ async def submit_report(
     report.status = "submitted"
     report.submitted_at = now
     report.is_late = _is_late(report.date, now)
+    report.inspection_time = now_malaysia().time()
 
     db.add(
         ApprovalLog(
@@ -311,17 +302,6 @@ async def submit_report(
     )
     await db.commit()
     await db.refresh(report)
-
-    if report.is_substitution:
-        duty_warden = await db.get(User, report.duty_warden_id)
-        if duty_warden:
-            await notify_substitution(
-                to_email=duty_warden.email,
-                duty_warden_name=duty_warden.name,
-                submitted_by_name=current_user.name,
-                date=report.date.isoformat(),
-                hostel=report.hostel,
-            )
 
     return report
 
