@@ -10,8 +10,9 @@ import { useAuth } from '@/app/hooks/useAuth';
 import WardenTable from './components/WardenTable';
 import WardenCards from './components/WardenCards';
 import AddWardenModal from './components/AddWardenModal';
+import EditWardenModal from './components/EditWardenModal';
 import RevokeConfirmModal from './components/RevokeConfirmModal';
-import type { Warden, AddWardenPayload } from './types';
+import type { Warden, AddWardenPayload, UpdateWardenPayload } from './types';
 
 export default function AdminWardensPage() {
   const { showToast } = useToast();
@@ -20,8 +21,10 @@ export default function AdminWardensPage() {
   const [wardens, setWardens] = useState<Warden[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editWarden, setEditWarden] = useState<Warden | null>(null);
   const [revokeWarden, setRevokeWarden] = useState<Warden | null>(null);
   const [adding, setAdding] = useState(false);
+  const [updating, setUpdating] = useState(false);
 
   const fetchWardens = () => {
     apiGet('/api/wardens')
@@ -45,6 +48,20 @@ export default function AdminWardensPage() {
       showToast(err instanceof Error ? err.message : 'Gagal menambah warden.');
     } finally {
       setAdding(false);
+    }
+  };
+
+  const handleUpdate = async (id: string, payload: UpdateWardenPayload) => {
+    setUpdating(true);
+    try {
+      await apiPatch(`/api/wardens/${id}`, payload);
+      showToast(payload.password ? 'Maklumat dan kata laluan warden telah dikemas kini.' : 'Maklumat warden telah dikemas kini.');
+      setEditWarden(null);
+      fetchWardens();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal mengemas kini maklumat warden.');
+    } finally {
+      setUpdating(false);
     }
   };
 
@@ -100,6 +117,7 @@ export default function AdminWardensPage() {
         wardens={wardens}
         currentUserId={user?.id}
         onViewReports={id => router.push(`/reports?warden=${id}`)}
+        onEdit={setEditWarden}
         onToggleAdmin={handleToggleAdmin}
         onRevoke={setRevokeWarden}
         onReinstate={w => handleReinstate(w.id)}
@@ -109,6 +127,7 @@ export default function AdminWardensPage() {
         wardens={wardens}
         currentUserId={user?.id}
         onViewReports={id => router.push(`/reports?warden=${id}`)}
+        onEdit={setEditWarden}
         onToggleAdmin={handleToggleAdmin}
         onRevoke={setRevokeWarden}
         onReinstate={w => handleReinstate(w.id)}
@@ -120,6 +139,14 @@ export default function AdminWardensPage() {
         busy={adding}
         onClose={() => setShowAddModal(false)}
         onAdd={handleAdd}
+      />
+
+      <EditWardenModal
+        key={editWarden?.id || 'closed'}
+        warden={editWarden}
+        busy={updating}
+        onClose={() => setEditWarden(null)}
+        onSave={handleUpdate}
       />
 
       <RevokeConfirmModal

@@ -14,3 +14,10 @@ export interface AddWardenPayload {
   name: string;
   hostel: string;
 }
+
+export interface UpdateWardenPayload {
+  name: string;
+  email: string;
+  hostel: string;
+  password?: string;
+}

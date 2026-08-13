@@ -6,7 +6,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, require_admin
 from app.models.report import Report
 from app.models.user import User
-from app.schemas.user import UserAdminUpdate, UserCreate, UserStatusUpdate, WardenListItem, WardenListResponse
+from app.schemas.user import UserAdminUpdate, UserCreate, UserStatusUpdate, UserUpdate, WardenListItem, WardenListResponse
 from app.services.email_service import notify_warden_created
 from app.utils.security import hash_password
 
@@ -93,6 +93,68 @@ async def create_warden(
         id=user.id,
         email=user.email,
         name=user.name,
+        hostel=user.hostel,
+        status=user.status,
+    )
+
+
+@router.patch("/{user_id}", response_model=WardenListItem)
+async def update_warden_details(
+    user_id: str,
+    body: UserUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    if user.role != "warden":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Maklumat warden hanya boleh dikemas kini untuk akaun warden.",
+        )
+
+    payload = body.model_dump(exclude_unset=True)
+
+    if payload.get("email"):
+        new_email = payload["email"]
+        if new_email.lower() != user.email.lower():
+            existing = await db.execute(
+                select(User).where(
+                    User.email == new_email, User.id != user.id
+                )
+            )
+            if existing.scalar_one_or_none():
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Emel ini sudah didaftarkan dalam sistem.",
+                )
+            user.email = new_email
+
+    if payload.get("name"):
+        user.name = payload["name"]
+
+    if "hostel" in payload:
+        user.hostel = payload["hostel"]
+
+    if payload.get("password"):
+        user.password_hash = hash_password(payload["password"])
+        user.must_change_password = True
+
+    await db.commit()
+    await db.refresh(user)
+
+    return WardenListItem(
+        id=user.id,
+        email=user.email,
+        name=user.name,
+        is_admin=user.is_admin,
         hostel=user.hostel,
         status=user.status,
     )
