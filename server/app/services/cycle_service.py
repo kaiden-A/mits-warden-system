@@ -10,12 +10,28 @@ from app.models.roster import Roster, RosterCycle, RosterCycleEntry
 from app.models.user import User
 
 
+def _assignment(day: date, pair: dict) -> dict:
+    return {
+        "date": day,
+        "pair_name": pair["name"],
+        "putera_warden_id": pair["putera_warden_id"],
+        "puteri_warden_id": pair["puteri_warden_id"],
+    }
+
+
 def build_assignments(
     start_date: date, end_date: date, excluded_dates: list, pairs: list
 ) -> list[dict]:
-    """Weekdays rotate one pair per day (continuous); each weekend
-    (Saturday+Sunday) is covered by one pair, rotating independently
-    A -> B -> C ... so every pair experiences weekend duty."""
+    """Three independent rotations, each starting at A per cycle.
+
+    - Weekdays (Mon-Fri): one pair per day, continuing through the weekend
+      (Friday C -> Monday A).
+    - Full weekends (Saturday + Sunday both worked): one pair covers both days,
+      rotating A -> B -> C ...
+    - Sunday-only weeks (the Saturday is excluded, e.g. balik kampung): the
+      Sunday draws from its own rotation starting at A, so it neither consumes
+      nor disturbs the full-weekend rotation.
+    """
     excluded = set()
     for d in excluded_dates:
         if isinstance(d, dict):
@@ -44,43 +60,38 @@ def build_assignments(
     assignments = []
     weekday_idx = 0
     weekend_idx = 0
+    sunday_only_idx = 0
     i = 0
     while i < len(available):
         day = available[i]
         dow = day.weekday()
-        if dow == 5 or dow == 6:  # Saturday or Sunday -> weekend slot
+        if dow == 5:  # Saturday -> starts a full weekend slot
             pair = pairs[weekend_idx % len(pairs)]
-            assignments.append(
-                {
-                    "date": day,
-                    "pair_name": pair["name"],
-                    "putera_warden_id": pair["putera_warden_id"],
-                    "puteri_warden_id": pair["puteri_warden_id"],
-                }
-            )
-            if dow == 5 and i + 1 < len(available) and available[i + 1] == day + timedelta(days=1):
-                assignments.append(
-                    {
-                        "date": available[i + 1],
-                        "pair_name": pair["name"],
-                        "putera_warden_id": pair["putera_warden_id"],
-                        "puteri_warden_id": pair["puteri_warden_id"],
-                    }
-                )
+            assignments.append(_assignment(day, pair))
+            if i + 1 < len(available) and available[i + 1] == day + timedelta(days=1):
+                assignments.append(_assignment(available[i + 1], pair))
                 i += 2
             else:
                 i += 1
             weekend_idx += 1
+        elif dow == 6:  # Sunday without a working Saturday
+            # A working Saturday would have claimed this Sunday above, so the
+            # Saturday is either excluded or outside the cycle. Only an
+            # excluded Saturday *inside* the cycle makes this a Sunday-only
+            # (balik kampung) week with its own rotation.
+            saturday = day - timedelta(days=1)
+            sunday_only = saturday >= start_date and saturday.isoformat() in excluded
+            if sunday_only:
+                pair = pairs[sunday_only_idx % len(pairs)]
+                sunday_only_idx += 1
+            else:
+                pair = pairs[weekend_idx % len(pairs)]
+                weekend_idx += 1
+            assignments.append(_assignment(day, pair))
+            i += 1
         else:  # weekday -> one pair per day
             pair = pairs[weekday_idx % len(pairs)]
-            assignments.append(
-                {
-                    "date": day,
-                    "pair_name": pair["name"],
-                    "putera_warden_id": pair["putera_warden_id"],
-                    "puteri_warden_id": pair["puteri_warden_id"],
-                }
-            )
+            assignments.append(_assignment(day, pair))
             weekday_idx += 1
             i += 1
 
@@ -334,6 +345,70 @@ def _selfcheck() -> None:
     assert by_date[Date(2026, 7, 6)] == "A", "weekday rotation continues (Fri C -> Mon A)"
     assert by_date[Date(2026, 7, 13)] == "C", "Jul 13 (Mon) should be C"
     assert by_date[Date(2026, 7, 27)] == "B", "Jul 27 (Mon) should be B"
+    # --- Sunday-only (balik kampung) rotation ---
+
+    # Saturday 11 Jul excluded: Sunday 12 Jul runs its own A rotation while the
+    # full-weekend rotation carries on B, C untouched.
+    bk1 = {
+        a["date"]: a["pair_name"]
+        for a in build_assignments(
+            Date(2026, 7, 1), Date(2026, 7, 31), ["2026-07-11"], pairs
+        )
+    }
+    assert Date(2026, 7, 11) not in bk1, "excluded Saturday must not be assigned"
+    assert bk1[Date(2026, 7, 12)] == "A", "first Sunday-only week should start at A"
+    assert bk1[Date(2026, 7, 18)] == bk1[Date(2026, 7, 19)] == "B", "full weekend 2 should be B"
+    assert bk1[Date(2026, 7, 25)] == bk1[Date(2026, 7, 26)] == "C", "full weekend 3 should be C"
+
+    # Two balik kampung weekends in a row: Sunday-only A then B.
+    bk2 = {
+        a["date"]: a["pair_name"]
+        for a in build_assignments(
+            Date(2026, 7, 1), Date(2026, 7, 31), ["2026-07-11", "2026-07-18"], pairs
+        )
+    }
+    assert bk2[Date(2026, 7, 12)] == "A", "Sunday-only week 1 should be A"
+    assert bk2[Date(2026, 7, 19)] == "B", "Sunday-only week 2 should be B"
+    assert bk2[Date(2026, 7, 25)] == bk2[Date(2026, 7, 26)] == "B", "full weekends used only A then B"
+
+    # Saturday cuti on the very first weekend.
+    bk3 = {
+        a["date"]: a["pair_name"]
+        for a in build_assignments(
+            Date(2026, 7, 1), Date(2026, 7, 31), ["2026-07-04"], pairs
+        )
+    }
+    assert bk3[Date(2026, 7, 5)] == "A", "Sunday-only rotation starts at A"
+    assert bk3[Date(2026, 7, 11)] == bk3[Date(2026, 7, 12)] == "A", "full weekend rotation also starts at A"
+
+    # Two pairs: Sunday-only weeks alternate A, B.
+    bk4 = {
+        a["date"]: a["pair_name"]
+        for a in build_assignments(
+            Date(2026, 7, 1), Date(2026, 7, 31), ["2026-07-11", "2026-07-25"], pairs[:2]
+        )
+    }
+    assert bk4[Date(2026, 7, 12)] == "A", "two pairs: Sunday-only week 1 should be A"
+    assert bk4[Date(2026, 7, 26)] == "B", "two pairs: Sunday-only week 2 should be B"
+
+    # Cycle starting on a Sunday: Saturday is outside the range -> normal weekend.
+    start_sun = {
+        a["date"]: a["pair_name"]
+        for a in build_assignments(Date(2026, 7, 5), Date(2026, 7, 20), [], pairs)
+    }
+    assert start_sun[Date(2026, 7, 5)] == "A", "Sunday at cycle start is a normal weekend"
+    assert start_sun[Date(2026, 7, 11)] == start_sun[Date(2026, 7, 12)] == "B", "next full weekend should be B"
+
+    # Saturday works, Sunday cuti -> still a full-weekend slot.
+    sat_only = {
+        a["date"]: a["pair_name"]
+        for a in build_assignments(
+            Date(2026, 7, 1), Date(2026, 7, 31), ["2026-07-05"], pairs
+        )
+    }
+    assert sat_only[Date(2026, 7, 4)] == "A", "Saturday-only weekend uses full weekend rotation"
+    assert sat_only[Date(2026, 7, 11)] == sat_only[Date(2026, 7, 12)] == "B"
+
     runs = {}
     prev_date = None
     prev_pair = None
@@ -342,7 +417,7 @@ def _selfcheck() -> None:
             runs[a["pair_name"]] = runs.get(a["pair_name"], 0) + 1
         prev_date, prev_pair = a["date"], a["pair_name"]
     assert max(runs.values()) - min(runs.values()) <= 1, f"imbalanced blocks: {runs}"
-    print("cycle_service selfcheck OK:", runs)
+    print("cycle_service selfcheck OK:", runs, "| balik kampung cases OK")
 
 
 if __name__ == "__main__":

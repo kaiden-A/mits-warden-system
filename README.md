@@ -21,7 +21,7 @@ cd server
 uv sync
 cp .env.example .env   # fill in secrets
 alembic upgrade head
-uv run uvicorn app.main:app --reload
+uv run python -m uvicorn app.main:app --reload
 
 # Client (separate terminal)
 cd client

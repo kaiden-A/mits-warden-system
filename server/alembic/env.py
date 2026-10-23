@@ -43,7 +43,7 @@ async def run_async_migrations() -> None:
         configuration,
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
-        connect_args={"ssl": "require"},
+        connect_args={} if settings.is_local_database else {"ssl": "require"},
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)

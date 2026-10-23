@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     def async_database_url(self) -> str:
         return _clean_url_for_asyncpg(self.DATABASE_URL)
 
+    @property
+    def is_local_database(self) -> bool:
+        host = (urlparse(self.DATABASE_URL).hostname or "").lower()
+        return host in {"localhost", "127.0.0.1", "::1"}
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 

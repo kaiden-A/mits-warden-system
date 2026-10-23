@@ -30,7 +30,7 @@ alembic upgrade head
 uv run python scripts/seed.py
 
 # Start dev server
-uv run uvicorn app.main:app --reload --port 8000
+uv run python -m uvicorn app.main:app --reload --port 8000
 ```
 
 API will be available at `http://localhost:8000/api/health`. Swagger UI at `http://localhost:8000/docs`.

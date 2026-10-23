@@ -17,7 +17,7 @@ def get_engine():
             pool_size=5,
             max_overflow=10,
             echo=False,
-            connect_args={"ssl": "require"},
+            connect_args={} if settings.is_local_database else {"ssl": "require"},
         )
     return _engine
 

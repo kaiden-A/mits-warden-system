@@ -25,7 +25,7 @@ Set on the hosting platform (Render / Railway / Fly.io / VPS):
 ### Run
 
 ```bash
-uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+uv run python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 Or use a `Procfile` for Render:
