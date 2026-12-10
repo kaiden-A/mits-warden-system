@@ -34,6 +34,9 @@ Browser                         Next (same origin)              FastAPI
   `ZITADEL_ORG_ID`. A missing claim is allowed because the org scope already
   selected MITS.
 - No accepted role → `/login?error=forbidden`. No local user is created.
+- A database connection failure returns `/login?error=db_unavailable`; the
+  engine uses `pool_pre_ping` and `pool_recycle` because Neon closes idle
+  connections.
 
 ## Roles
 
@@ -41,8 +44,15 @@ Browser                         Next (same origin)              FastAPI
 |---|---|
 | `warden` | Warden dashboard, reports, history |
 | `ketua_warden` | Management UI + appoint/remove wardens (IAM delegator) |
-| `admin_sekolah` | Management UI; cannot appoint/remove wardens |
+| `admin_sekolah` | Management UI; cannot appoint/remove wardens unless IAM allows it |
+| `super_admin` | Full management UI; platform-level override |
 | dual `ketua_warden` + `warden` | Both modes; sidebar switcher |
+
+`super_admin` is accepted at login and treated as an admin. It cannot be
+granted through the delegated API, but it can be a delegator if the IAM app’s
+**Hanya pemegang jawatan ini boleh mengurus** list includes it. Warden duties
+still require the separate `warden` role; a `super_admin + warden` account gets
+both modes.
 
 The local `users.role` and `users.is_admin` columns are a **cached projection**
 of the IAM roles. They exist so the report/roster queries keep working. IAM is
@@ -116,8 +126,8 @@ ZITADEL_PROJECT_ID=<project-id>
 ZITADEL_ORG_ID=<mits-org-id>
 ZITADEL_REDIRECT_URI=http://localhost:3000/api/auth/callback
 ZITADEL_POST_LOGOUT_URI=http://localhost:3000/login
-ZITADEL_REQUIRED_ROLE=warden,ketua_warden,admin_sekolah
-ADMIN_ROLES=ketua_warden,admin_sekolah
+ZITADEL_REQUIRED_ROLE=warden,ketua_warden,admin_sekolah,super_admin
+ADMIN_ROLES=ketua_warden,admin_sekolah,super_admin
 WARDEN_ROLE=warden
 
 APP_SECRET=<32+ random chars>

@@ -24,7 +24,7 @@ role’s home (`/overview` for admins, `/dashboard` for wardens).
 
 Failure codes on `/login?error=`: `access_denied`, `invalid_state`,
 `token_exchange_failed`, `invalid_token`, `forbidden`, `forbidden_org`,
-`idp_unavailable`, `inactive`.
+`idp_unavailable`, `inactive`, `db_unavailable`.
 
 ### `GET /api/auth/me`
 
@@ -64,6 +64,10 @@ The client must navigate to `logoutUrl`.
 ---
 
 ## Wardens (Admin only)
+
+Management roles: `ketua_warden`, `admin_sekolah`, `super_admin`. Appointment
+actions additionally require the caller to be in the IAM app’s delegator list
+(`ketua_warden`, optionally `super_admin`).
 
 ### `GET /api/wardens`
 

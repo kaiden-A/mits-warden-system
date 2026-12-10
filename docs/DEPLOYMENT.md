@@ -43,8 +43,8 @@ ZITADEL_PROJECT_ID=<project-id>
 ZITADEL_ORG_ID=<mits-org-id>
 ZITADEL_REDIRECT_URI=https://<client-domain>/api/auth/callback
 ZITADEL_POST_LOGOUT_URI=https://<client-domain>/login
-ZITADEL_REQUIRED_ROLE=warden,ketua_warden,admin_sekolah
-ADMIN_ROLES=ketua_warden,admin_sekolah
+ZITADEL_REQUIRED_ROLE=warden,ketua_warden,admin_sekolah,super_admin
+ADMIN_ROLES=ketua_warden,admin_sekolah,super_admin
 WARDEN_ROLE=warden
 
 MITS_IAM_BASE_URL=https://mits-iam.elysiaa.com

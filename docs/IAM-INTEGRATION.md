@@ -18,14 +18,17 @@ performs one additive role operation at a time.
 1. The app is registered under **Aplikasi** in MITS IAM with:
    - Callback: `http://localhost:3000/api/auth/callback` and the production callback.
    - Post-logout: `http://localhost:3000/login` and the production login URL.
-   - Jawatan yang diterima: `warden`, `ketua_warden`, `admin_sekolah`.
+   - Jawatan yang diterima: `warden`, `ketua_warden`, `admin_sekolah`, `super_admin`.
    - Jawatan yang boleh diberikan: `warden`.
-   - Hanya pemegang jawatan ini boleh mengurus: `ketua_warden`.
+   - Hanya pemegang jawatan ini boleh mengurus: `ketua_warden`
+     (add `super_admin` here if super admins should also appoint wardens).
 2. The OIDC client is a **public PKCE client with JWT access tokens**. IAM
    reads `azp` from the access token, so an opaque token will not work.
 3. `warden` and `ketua_warden` exist **and are in the MITS project grant**.
    Creating a role is not enough. The IAM bot cannot write the project grant
    (403); an ORG_OWNER in the owner org must add the roles.
+   `super_admin` is a platform role and is never assignable through the
+   delegated API; it may appear in the delegator list.
 4. Every warden is a real MITS Account user. The app cannot create users.
 5. A warden target must hold `guru_biasa` (or another role in IAM's
    `TEACHER_ROLES` eligibility list). IAM rejects a non-staff target.

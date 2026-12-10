@@ -34,6 +34,19 @@ export default function Sidebar({ mode, navItems }: { mode: string; navItems: Na
 
   const userLabel = user?.role === 'admin' ? (user?.name || 'Pengarah') : (user?.name || '');
   const isDualRole = user?.is_admin === true && user?.is_warden === true;
+  const roles = user?.roles ?? [];
+  const roleLabel = roles.includes('super_admin')
+    ? 'Super Admin'
+    : roles.includes('admin_sekolah')
+      ? 'Admin Sekolah'
+      : roles.includes('ketua_warden')
+        ? 'Ketua Warden'
+        : roles.includes('warden')
+          ? 'Warden'
+          : user?.role === 'admin'
+            ? 'Pentadbir'
+            : '—';
+  const userSubLabel = [roleLabel, user?.hostel].filter(Boolean).join(' · ') || '—';
 
   return (
     <>
@@ -91,14 +104,14 @@ export default function Sidebar({ mode, navItems }: { mode: string; navItems: Na
         <div className="pt-3 px-5 border-t border-ink-line">
           <p className="text-[0.82rem] text-paper font-semibold truncate">{user?.name || '—'}</p>
           <p className="text-[0.68rem] text-[#A3BCAE] uppercase tracking-wider font-mono mt-0.5 mb-2.5">
-            {user?.hostel || (user?.role === 'admin' ? 'Pengarah Fasiliti' : '—')}
+            {userSubLabel}
           </p>
           <button type="button" onClick={handleSignOut}
             className="w-full py-2 border border-ink-line text-[#D6E3DB] rounded text-xs transition-colors hover:bg-ink-soft">
             Log Keluar
           </button>
           <p className="text-[0.5rem] text-[#55705F] font-mono text-center py-3 mt-1 border-t border-ink-line">
-            Powered by Motion-U · Developed &amp; maintained by Kaiden-A
+            Developed &amp; maintained by Kaiden-A
           </p>
         </div>
       </aside>
@@ -154,7 +167,7 @@ export default function Sidebar({ mode, navItems }: { mode: string; navItems: Na
               <div>
                 <p className="font-heading font-bold text-base">{user?.name || '—'}</p>
                 <p className="text-[0.7rem] text-[#A3BCAE] uppercase tracking-wider font-mono">
-                  {user?.hostel || (user?.role === 'admin' ? 'Pengarah Fasiliti' : '—')}
+                  {userSubLabel}
                 </p>
               </div>
             </div>
@@ -182,7 +195,7 @@ export default function Sidebar({ mode, navItems }: { mode: string; navItems: Na
                 Log Keluar
               </button>
               <p className="text-[0.5rem] text-[#55705F] font-mono text-center pt-2">
-                Powered by Motion-U · Developed &amp; maintained by Kaiden-A
+                Developed &amp; maintained by Kaiden-A
               </p>
             </div>
           </div>

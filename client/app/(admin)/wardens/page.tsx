@@ -132,8 +132,9 @@ export default function AdminWardensPage() {
             </>
           ) : (
             <>
-              Anda boleh menyemak senarai warden, tetapi hanya Ketua Warden boleh
-              menambah atau menarik jawatan warden.
+              Akaun anda boleh menyemak senarai warden, tetapi MITS IAM belum
+              mengiktiraf anda sebagai pengurus jawatan warden. Hubungi pentadbir
+              IAM untuk menambah anda dalam senarai pengurus aplikasi ini.
             </>
           )}
         </p>

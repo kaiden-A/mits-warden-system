@@ -13,6 +13,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   forbidden_org: 'Akaun ini bukan akaun MITS.',
   idp_unavailable: 'Log masuk tidak tersedia buat sementara. Cuba lagi.',
   inactive: 'Akaun ini tidak aktif.',
+  db_unavailable: 'Sistem tidak dapat dihubungi buat sementara. Cuba lagi sebentar lagi.',
 };
 
 function safeNext(value: string | undefined): string {
@@ -148,16 +149,8 @@ export default async function LoginPage({
             Teruskan dengan MITS Account
           </a>
 
-          <div className="mt-6 rounded-md border border-paper-line bg-paper-raised px-4 py-3">
-            <p className="text-xs leading-6 text-dim-text">
-              Kata laluan dan bantuan akaun dikendalikan oleh{' '}
-              <strong className="font-semibold text-ink-text">MITS Account</strong>.
-              Jika akaun anda belum aktif, hubungi pentadbir sekolah.
-            </p>
-          </div>
-
           <p className="mt-8 text-center text-[0.6rem] text-dim-text font-mono">
-            Powered by Motion-U · Developed &amp; maintained by Kaiden-A
+            Developed &amp; maintained by Kaiden-A
           </p>
         </div>
       </main>

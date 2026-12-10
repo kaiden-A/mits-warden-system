@@ -16,6 +16,12 @@ def get_engine():
             settings.async_database_url,
             pool_size=5,
             max_overflow=10,
+            # Neon suspends idle compute and closes pooled connections. Without
+            # pre-ping/recycle, the first request after an idle period receives
+            # a dead asyncpg connection and fails on its first query.
+            pool_pre_ping=True,
+            pool_recycle=300,
+            pool_timeout=30,
             echo=False,
             connect_args={} if settings.is_local_database else {"ssl": "require"},
         )

@@ -7,6 +7,8 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 };
 
+const SW_CACHE_VERSION = 'log-tugas-v2';
+
 const isStandalone = () =>
   typeof window !== 'undefined' &&
   window.matchMedia('(display-mode: standalone)').matches;
@@ -20,6 +22,17 @@ export default function RegisterSW() {
 
   useEffect(() => {
     if ('serviceWorker' in navigator) {
+      // The old worker cached page navigations and _next chunks, which could
+      // keep an outdated sidebar/role label on screen. Clear it once.
+      if ('caches' in window) {
+        const key = 'log-tugas-cache-version';
+        if (localStorage.getItem(key) !== SW_CACHE_VERSION) {
+          caches
+            .keys()
+            .then((keys) => Promise.all(keys.map((cacheKey) => caches.delete(cacheKey))))
+            .finally(() => localStorage.setItem(key, SW_CACHE_VERSION));
+        }
+      }
       navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
         .catch(() => {});
     }

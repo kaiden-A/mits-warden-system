@@ -4,6 +4,7 @@ import time
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -171,21 +172,28 @@ async def callback(
         return _failure("invalid_token")
     except auth_service.AuthError:
         return _failure("invalid_token")
+    except DBAPIError:
+        log.exception("login database error while projecting the user")
+        return _failure("db_unavailable")
 
-    # Session fixation: never reuse a session token that existed before login.
-    old_token = request.cookies.get(settings.SESSION_COOKIE_NAME)
-    if old_token:
-        await auth_service.revoke_session(db, old_token)
+    try:
+        # Session fixation: never reuse a session token that existed before login.
+        old_token = request.cookies.get(settings.SESSION_COOKIE_NAME)
+        if old_token:
+            await auth_service.revoke_session(db, old_token)
 
-    await auth_service.purge_expired_sessions(db)
-    token = await auth_service.create_session(
-        db,
-        user,
-        settings=settings,
-        user_agent=request.headers.get("user-agent"),
-        ip=request.client.host if request.client else None,
-        tokens=tokens,
-    )
+        await auth_service.purge_expired_sessions(db)
+        token = await auth_service.create_session(
+            db,
+            user,
+            settings=settings,
+            user_agent=request.headers.get("user-agent"),
+            ip=request.client.host if request.client else None,
+            tokens=tokens,
+        )
+    except DBAPIError:
+        log.exception("login database error while creating the session")
+        return _failure("db_unavailable")
 
     target = security.local_path(str(payload.get("next") or ""), default="")
     if not target:

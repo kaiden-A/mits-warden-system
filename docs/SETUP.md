@@ -52,8 +52,8 @@ Client: `http://localhost:3000`. It rewrites `/api/*` to FastAPI.
 | `ZITADEL_ORG_ID` | Yes | — | MITS organization id |
 | `ZITADEL_REDIRECT_URI` | Yes | localhost callback | Exact registered callback |
 | `ZITADEL_POST_LOGOUT_URI` | Yes | localhost login | Registered post-logout URI |
-| `ZITADEL_REQUIRED_ROLE` | No | `warden,ketua_warden,admin_sekolah` | Roles that may enter |
-| `ADMIN_ROLES` | No | `ketua_warden,admin_sekolah` | Roles that unlock management |
+| `ZITADEL_REQUIRED_ROLE` | No | `warden,ketua_warden,admin_sekolah,super_admin` | Roles that may enter |
+| `ADMIN_ROLES` | No | `ketua_warden,admin_sekolah,super_admin` | Roles that unlock management |
 | `WARDEN_ROLE` | No | `warden` | Warden role key |
 | `MITS_IAM_BASE_URL` | Yes | `https://mits-iam.elysiaa.com` | IAM console host |
 | `BREVO_API_KEY` | Yes | — | Brevo transactional API key |

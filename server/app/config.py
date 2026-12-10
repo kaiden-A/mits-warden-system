@@ -38,8 +38,8 @@ class Settings(BaseSettings):
 
     # Roles that may open the app at all, and the roles that unlock the
     # management UI. Both are IAM/Zitadel role keys, not local labels.
-    ZITADEL_REQUIRED_ROLE: str = "warden,ketua_warden,admin_sekolah"
-    ADMIN_ROLES: str = "ketua_warden,admin_sekolah"
+    ZITADEL_REQUIRED_ROLE: str = "warden,ketua_warden,admin_sekolah,super_admin"
+    ADMIN_ROLES: str = "ketua_warden,admin_sekolah,super_admin"
     WARDEN_ROLE: str = "warden"
 
     # --- Server-side sessions --------------------------------------------------

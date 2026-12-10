@@ -1,4 +1,4 @@
-const CACHE_NAME = "log-tugas-v1";
+const CACHE_NAME = "log-tugas-v2";
 const PRECACHE = ["/icons/icon-192x192.png", "/icons/icon-512x512.png"];
 
 self.addEventListener("install", (event) => {
@@ -26,30 +26,31 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never cache API responses or authenticated page navigations.
+  if (url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
-          return response;
-        })
-        .catch(async () => (await caches.match("/")) || Response.error())
-    );
+    event.respondWith(fetch(request));
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            return response;
-          })
-      )
-    );
-  }
+  // Only cache immutable brand assets. Do not cache _next chunks: a stale
+  // chunk keeps an old sidebar or role label on screen after a deploy.
+  const cacheable =
+    url.pathname.startsWith("/icons/") ||
+    url.pathname === "/apps_logo.png" ||
+    url.pathname === "/apps_logo_full.png" ||
+    url.pathname === "/logo_mits.png";
+  if (!cacheable) return;
+
+  event.respondWith(
+    caches.match(request).then(
+      (cached) =>
+        cached ||
+        fetch(request).then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          return response;
+        })
+    )
+  );
 });
