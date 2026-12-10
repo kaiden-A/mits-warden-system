@@ -19,7 +19,7 @@ from app.config import settings
 from app.database import get_session_maker
 
 TABLES = [
-    "refresh_tokens",
+    "sessions",
     "report_ratings",
     "approval_log",
     "reports",

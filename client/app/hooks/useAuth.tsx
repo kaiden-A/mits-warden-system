@@ -1,72 +1,95 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
 import { apiGet, apiPost } from '@/app/lib/api';
 
-interface User {
+export interface AuthUser {
   id: string;
   email: string;
   name: string;
   role: string;
   is_admin: boolean;
+  is_warden: boolean;
+  roles: string[];
   hostel: string | null;
   status: string;
+  can_assign: string[];
+  can_revoke: string[];
+  iam_ready: boolean;
 }
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   isAdmin: boolean;
   isWarden: boolean;
+  canAssign: string[];
+  canRevoke: string[];
 }
-
-const defaultLogin = async (_email: string, _password: string): Promise<User> => {
-  throw new Error('not ready');
-};
 
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  login: defaultLogin,
   logout: async () => {},
   isAdmin: false,
   isWarden: false,
+  canAssign: [],
+  canRevoke: [],
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    apiGet('/api/auth/me')
-      .then(u => setUser(u))
+    apiGet('/api/auth/me', undefined, { redirectOn401: false })
+      .then((data: AuthUser) => {
+        if (!data || data.status !== 'active') {
+          setUser(null);
+          return;
+        }
+        setUser({
+          ...data,
+          roles: data.roles ?? [],
+          can_assign: data.can_assign ?? [],
+          can_revoke: data.can_revoke ?? [],
+        });
+      })
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const data = await apiPost('/api/auth/login', { email, password });
-    const u = await apiGet('/api/auth/me');
-    setUser(u);
-    return u;
-  }, []);
-
   const logout = useCallback(async () => {
-    try { await apiPost('/api/auth/logout'); } catch {}
-    setUser(null);
+    try {
+      const data = await apiPost('/api/auth/logout', undefined, {
+        redirectOn401: false,
+      });
+      window.location.href = data?.logoutUrl || '/login';
+    } catch {
+      window.location.href = '/login';
+    }
   }, []);
 
   return (
-    <AuthContext.Provider value={{
-      user,
-      loading,
-      login,
-      logout,
-      isAdmin: user?.role === 'admin' || user?.is_admin === true,
-      isWarden: user?.role === 'warden',
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        logout,
+        isAdmin: user?.is_admin === true,
+        isWarden: user?.is_warden === true,
+        canAssign: user?.can_assign ?? [],
+        canRevoke: user?.can_revoke ?? [],
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

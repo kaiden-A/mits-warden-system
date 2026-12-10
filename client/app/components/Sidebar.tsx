@@ -30,11 +30,10 @@ export default function Sidebar({ mode, navItems }: { mode: string; navItems: Na
 
   const handleSignOut = async () => {
     await logout();
-    router.replace('/login');
   };
 
   const userLabel = user?.role === 'admin' ? (user?.name || 'Pengarah') : (user?.name || '');
-  const isDualRole = user?.role === 'warden' && user?.is_admin === true;
+  const isDualRole = user?.is_admin === true && user?.is_warden === true;
 
   return (
     <>

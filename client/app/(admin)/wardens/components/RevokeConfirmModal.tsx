@@ -11,12 +11,12 @@ export default function RevokeConfirmModal({ warden, onClose, onConfirm }: {
   return (
     <Modal open={!!warden} onClose={onClose}>
       <div className="flex items-start justify-between gap-4 mb-4">
-        <h3 className="font-heading font-semibold text-lg">Tarik Akses {warden?.name}?</h3>
+        <h3 className="font-heading font-semibold text-lg">Tarik Jawatan Warden {warden?.name}?</h3>
         <button type="button" onClick={onClose}
           className="text-dim-text hover:text-ink-text text-xl leading-none p-0.5">&times;</button>
       </div>
       <p className="text-sm text-ink-text mb-5">
-        Ini akan menarik akses {warden?.name} ({warden?.email}). Laporan sedia ada kekal, tetapi mereka tidak lagi boleh log masuk atau menghantar laporan baharu.
+        Ini akan membuang jawatan <strong>warden</strong> daripada MITS IAM untuk {warden?.name} ({warden?.email}) dan menamatkan sesi mereka. Laporan sedia ada kekal. Jika mereka masih memegang jawatan pentadbir, akses pentadbir tidak terjejas.
       </p>
       <div className="flex justify-end gap-2 pt-4 border-t border-paper-line">
         <button type="button" onClick={onClose}

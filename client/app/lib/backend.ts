@@ -1,22 +1,39 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 
-const BACKEND = process.env.BACKEND_URL;
+const BACKEND =
+  process.env.BACKEND_URL ??
+  process.env.API_ORIGIN ??
+  'http://localhost:8000';
 
 export async function proxy(method: string, path: string, body?: unknown) {
+  const incoming = await headers();
   const cookieStore = await cookies();
-  const token = cookieStore.get('token')?.value;
+  const sessionCookieName =
+    process.env.NEXT_PUBLIC_SESSION_COOKIE ?? 'logtugas_session';
+  const session = cookieStore.get(sessionCookieName)?.value;
 
-  const headers: Record<string, string> = {};
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const requestHeaders: Record<string, string> = {};
+  if (session) {
+    requestHeaders['Cookie'] = `${sessionCookieName}=${session}`;
+  }
+  const origin = incoming.get('origin');
+  if (origin) {
+    requestHeaders['Origin'] = origin;
+  }
   if (body !== undefined && !(body instanceof FormData)) {
-    headers['Content-Type'] = 'application/json';
+    requestHeaders['Content-Type'] = 'application/json';
   }
 
   const res = await fetch(`${BACKEND}${path}`, {
     method,
-    headers,
-    body: body instanceof FormData ? body as BodyInit : body !== undefined ? JSON.stringify(body) : undefined,
+    headers: requestHeaders,
+    body:
+      body instanceof FormData
+        ? (body as BodyInit)
+        : body !== undefined
+          ? JSON.stringify(body)
+          : undefined,
   });
 
   if (res.status === 204) return new NextResponse(null, { status: 204 });

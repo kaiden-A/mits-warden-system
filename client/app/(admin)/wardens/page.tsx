@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { apiGet, apiPost, apiPatch } from '@/app/lib/api';
+import { apiGet, apiPatch, apiPost } from '@/app/lib/api';
 import { useToast } from '@/app/components/Toast';
 import LoadingSpinner from '@/app/components/LoadingSpinner';
 import PageHeader from '@/app/components/PageHeader';
@@ -17,7 +17,7 @@ import type { Warden, AddWardenPayload, UpdateWardenPayload } from './types';
 export default function AdminWardensPage() {
   const { showToast } = useToast();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, canAssign } = useAuth();
   const [wardens, setWardens] = useState<Warden[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -29,7 +29,9 @@ export default function AdminWardensPage() {
   const fetchWardens = () => {
     apiGet('/api/wardens')
       .then((data: { wardens: Warden[] }) => setWardens(data.wardens))
-      .catch(() => showToast('Gagal memuatkan senarai warden.'))
+      .catch((err) =>
+        showToast(err instanceof Error ? err.message : 'Gagal memuatkan senarai warden.'),
+      )
       .finally(() => setLoading(false));
   };
 
@@ -41,7 +43,7 @@ export default function AdminWardensPage() {
     setAdding(true);
     try {
       await apiPost('/api/wardens', payload);
-      showToast(`${payload.name} berjaya ditambah.`);
+      showToast(`${payload.name} berjaya dilantik sebagai warden.`);
       setShowAddModal(false);
       fetchWardens();
     } catch (err) {
@@ -55,7 +57,7 @@ export default function AdminWardensPage() {
     setUpdating(true);
     try {
       await apiPatch(`/api/wardens/${id}`, payload);
-      showToast(payload.password ? 'Maklumat dan kata laluan warden telah dikemas kini.' : 'Maklumat warden telah dikemas kini.');
+      showToast('Asrama warden telah dikemas kini.');
       setEditWarden(null);
       fetchWardens();
     } catch (err) {
@@ -68,11 +70,11 @@ export default function AdminWardensPage() {
   const handleRevoke = async (id: string) => {
     try {
       await apiPatch(`/api/wardens/${id}/status`, { status: 'revoked' });
-      showToast('Akses telah ditarik.');
+      showToast('Jawatan warden telah ditarik daripada MITS IAM.');
       setRevokeWarden(null);
       fetchWardens();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal menarik akses.');
+      showToast(err instanceof Error ? err.message : 'Gagal menarik jawatan warden.');
     }
   };
 
@@ -82,55 +84,79 @@ export default function AdminWardensPage() {
       showToast('Warden diaktifkan semula.');
       fetchWardens();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal mengaktifkan.');
-    }
-  };
-
-  const handleToggleAdmin = async (w: Warden) => {
-    try {
-      await apiPatch(`/api/wardens/${w.id}/admin`, { is_admin: !w.is_admin });
-      showToast(w.is_admin ? 'Hak pentadbir telah ditarik.' : `${w.name} kini juga pentadbir.`);
-      fetchWardens();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal mengemas kini hak pentadbir.');
+      showToast(err instanceof Error ? err.message : 'Gagal mengaktifkan warden.');
     }
   };
 
   if (loading) {
-    return <div className="text-center py-12 text-dim-text flex items-center justify-center gap-2"><LoadingSpinner size={18} />Memuatkan…</div>;
+    return (
+      <div className="text-center py-12 text-dim-text flex items-center justify-center gap-2">
+        <LoadingSpinner size={18} />
+        Memuatkan…
+      </div>
+    );
   }
+
+  const canManage = canAssign.length > 0;
 
   return (
     <div>
       <PageHeader
         eyebrow="Senarai"
         title="Warden"
-        action={(
-          <button type="button" onClick={() => setShowAddModal(true)}
-            className="px-3 py-1.5 text-sm font-semibold rounded bg-brass text-white hover:bg-brass-deep transition-colors">
-            + Tambah Warden
-          </button>
-        )}
+        action={
+          canManage ? (
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="px-3 py-1.5 text-sm font-semibold rounded bg-brass text-white hover:bg-brass-deep transition-colors"
+            >
+              + Tambah Warden
+            </button>
+          ) : undefined
+        }
       />
+
+      {!canManage && user?.is_admin === true && (
+        <p className="mb-4 rounded-md border border-paper-line bg-paper-raised px-3 py-2 text-xs text-dim-text">
+          {user.iam_ready === false ? (
+            <>
+              Pengurusan warden tidak tersedia buat sementara.{' '}
+              <a
+                className="font-semibold text-brass-deep underline"
+                href="/api/auth/login?prompt=login&next=%2Fwardens"
+              >
+                Log masuk semula
+              </a>{' '}
+              untuk menyambung sesi MITS IAM.
+            </>
+          ) : (
+            <>
+              Anda boleh menyemak senarai warden, tetapi hanya Ketua Warden boleh
+              menambah atau menarik jawatan warden.
+            </>
+          )}
+        </p>
+      )}
 
       <WardenTable
         wardens={wardens}
         currentUserId={user?.id}
-        onViewReports={id => router.push(`/reports?warden=${id}`)}
+        canManage={canManage}
+        onViewReports={(id) => router.push(`/reports?warden=${id}`)}
         onEdit={setEditWarden}
-        onToggleAdmin={handleToggleAdmin}
         onRevoke={setRevokeWarden}
-        onReinstate={w => handleReinstate(w.id)}
+        onReinstate={(w) => handleReinstate(w.id)}
       />
 
       <WardenCards
         wardens={wardens}
         currentUserId={user?.id}
-        onViewReports={id => router.push(`/reports?warden=${id}`)}
+        canManage={canManage}
+        onViewReports={(id) => router.push(`/reports?warden=${id}`)}
         onEdit={setEditWarden}
-        onToggleAdmin={handleToggleAdmin}
         onRevoke={setRevokeWarden}
-        onReinstate={w => handleReinstate(w.id)}
+        onReinstate={(w) => handleReinstate(w.id)}
       />
 
       <AddWardenModal

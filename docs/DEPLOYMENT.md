@@ -1,48 +1,76 @@
 # Deployment
 
-## Server (FastAPI)
+## Shape
 
-### Build
+| Piece | Host | Notes |
+|---|---|---|
+| Client | Vercel (Next 16) | Owns the public origin; rewrites `/api/*` |
+| API | Cloud Run (FastAPI) | Session cookie set through the rewrite |
+| Database | Neon Postgres | Run Alembic manually |
+| Identity | MITS Account / Zitadel | Public PKCE client |
+| Roles | MITS IAM | Only IAM writes Zitadel roles |
+| Email | Brevo | Verified sender |
+
+The browser only sees the client origin. FastAPI sets `logtugas_session` on
+that origin through the Next rewrite.
+
+## Server (FastAPI)
 
 ```bash
 cd server
 uv sync --no-dev
+uv run alembic upgrade head
+uv run python -m uvicorn app.main:app --host 0.0.0.0 --port 8080
 ```
 
-### Environment Variables
-
-Set on the hosting platform (Render / Railway / Fly.io / VPS):
-
-| Variable | Example |
-|----------|---------|
-| `DATABASE_URL` | `postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require` |
-| `JWT_SECRET` | Random 256-bit secret |
-| `ALLOWED_ORIGINS` | `https://your-frontend-domain.com` |
-| `MOTIONU_API_KEY` | Motion-U API key |
-| `FRONTEND_URL` | `https://your-frontend-domain.com` |
-| `PYTHONPATH` | `.` (if needed) |
-
-### Run
+### Environment
 
 ```bash
-uv run python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require
+ENVIRONMENT=production
+
+APP_SECRET=<32+ random chars>
+APP_URL=https://<client-domain>
+WEB_ORIGIN=https://<client-domain>
+SESSION_COOKIE_NAME=logtugas_session
+WARDEN_SESSION_TTL_HOURS=168
+ADMIN_SESSION_TTL_HOURS=12
+COOKIE_SECURE=true
+
+ZITADEL_ISSUER=https://<instance>.zitadel.cloud
+ZITADEL_CLIENT_ID=<oidc-client-id>
+ZITADEL_PROJECT_ID=<project-id>
+ZITADEL_ORG_ID=<mits-org-id>
+ZITADEL_REDIRECT_URI=https://<client-domain>/api/auth/callback
+ZITADEL_POST_LOGOUT_URI=https://<client-domain>/login
+ZITADEL_REQUIRED_ROLE=warden,ketua_warden,admin_sekolah
+ADMIN_ROLES=ketua_warden,admin_sekolah
+WARDEN_ROLE=warden
+
+MITS_IAM_BASE_URL=https://mits-iam.elysiaa.com
+BREVO_API_KEY=<brevo-key>
+EMAIL_FROM=info@elysiaa.com
+EMAIL_FROM_NAME=Mits Warden
+EMAIL_ENABLED=true
+# FRONTEND_URL defaults to APP_URL
 ```
 
-Or use a `Procfile` for Render:
-```
-web: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-```
+`ENVIRONMENT` must be `production` or `prod`. The app refuses to start if
+`APP_SECRET`, `ZITADEL_CLIENT_ID`, `ZITADEL_ISSUER`, `ZITADEL_ORG_ID`,
+`ZITADEL_PROJECT_ID`, the IAM URL, or `COOKIE_SECURE=true` are missing.
 
 ### Migrations
 
-Run on deploy:
-```bash
-alembic upgrade head
-```
+1. **Migration 1** (`7c8d9e0f1a2b`): adds `sessions`, `users.zitadel_sub`,
+   `users.roles`, `users.email_verified`; makes `password_hash` nullable.
+   Keep `refresh_tokens` and password columns for rollback.
+2. Verify login, add, remove, and email in the deployed app.
+3. **Migration 2** (cleanup, after soak): drop `password_hash`,
+   `must_change_password`, and `refresh_tokens`.
 
-## Client (Next.js)
+Back up the database before each step.
 
-### Build
+## Client (Next.js / Vercel)
 
 ```bash
 cd client
@@ -50,37 +78,50 @@ npm ci
 npm run build
 ```
 
-### Environment Variables
-
-Set on the hosting platform (Vercel / Netlify / VPS):
-
-| Variable | Example |
-|----------|---------|
-| `NEXT_PUBLIC_API_URL` | `https://api.your-domain.com/api` |
-
-### Start
+### Environment
 
 ```bash
-npm start
+API_ORIGIN=https://<cloud-run-url>
+BACKEND_URL=https://<cloud-run-url>
+NEXT_PUBLIC_SESSION_COOKIE=logtugas_session
 ```
 
-## Database (Neon)
+- `API_ORIGIN` is used by the `/api/:path*` rewrite.
+- `BACKEND_URL` is used by the existing route-handler proxies (reports, roster,
+  students, dashboard).
+- Both point at the same FastAPI service.
 
-- Use [Neon](https://neon.tech) serverless PostgreSQL
-- Connection string format: `postgresql://user:pass@ep-xxx.neon.tech/neondb?sslmode=require`
-- Pool size: 5 (max_overflow: 10)
-- Run `alembic upgrade head` on each deploy
+The Vercel region should stay `sin1` (see `client/vercel.json`).
 
-## Domain Setup
+## Zitadel / MITS IAM setup
 
-- API: `api.your-domain.com` → points to server
-- App: `your-domain.com` → points to client
-- Set `ALLOWED_ORIGINS` to the client domain
-- Set `FRONTEND_URL` to the client domain (for email links)
+1. In **MITS IAM → Aplikasi**, register `Sistem Laporan Warden` with:
+   - callbacks: local + production `/api/auth/callback`
+   - post-logout: local + production `/login`
+   - accepted roles: `warden`, `ketua_warden`, `admin_sekolah`
+2. In the app’s **Jawatan** tab:
+   - **Jawatan yang boleh diberikan**: `warden`
+   - **Hanya pemegang jawatan ini boleh mengurus**: `ketua_warden`
+3. Copy the client ID into `ZITADEL_CLIENT_ID`.
+4. Ensure `warden` and `ketua_warden` are in the MITS project grant. The IAM
+   bot cannot write the grant; an owner-org ORG_OWNER must add them.
+5. Ensure the OIDC app issues **JWT access tokens** and asserts project roles.
 
-## Health Check
+## Brevo
 
-```
+- Verify the sender address or domain (`info@elysiaa.com`).
+- Set `BREVO_API_KEY`.
+- Send a test appointment and check Brevo’s transactional log.
+
+## Health check
+
+```bash
 GET /api/health
 → { "status": "ok" }
 ```
+
+## Rollback
+
+- Before cleanup: redeploy the previous server/client. Migration 1 is additive
+  and the old password columns still exist.
+- After cleanup: restore the database backup and redeploy the previous build.

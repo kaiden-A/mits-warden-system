@@ -1,15 +1,25 @@
 'use client';
 
-import { AdminBadge, StatusBadge } from './Badges';
+import { RoleBadge, StatusBadge } from './Badges';
 import WardenActionsMenu from './WardenActionsMenu';
 import type { Warden } from '../types';
 
-export default function WardenTable({ wardens, currentUserId, onViewReports, onEdit, onToggleAdmin, onRevoke, onReinstate }: {
+const LEADERSHIP_ROLES = ['ketua_warden', 'admin_sekolah'];
+
+export default function WardenTable({
+  wardens,
+  currentUserId,
+  canManage,
+  onViewReports,
+  onEdit,
+  onRevoke,
+  onReinstate,
+}: {
   wardens: Warden[];
   currentUserId?: string;
+  canManage: boolean;
   onViewReports: (id: string) => void;
   onEdit: (w: Warden) => void;
-  onToggleAdmin: (w: Warden) => void;
   onRevoke: (w: Warden) => void;
   onReinstate: (w: Warden) => void;
 }) {
@@ -27,12 +37,16 @@ export default function WardenTable({ wardens, currentUserId, onViewReports, onE
           </tr>
         </thead>
         <tbody>
-          {wardens.map(w => (
+          {wardens.map((w) => (
             <tr key={w.id}>
               <td className="py-3 px-2 border-b border-paper-line">
                 <div className="flex items-center gap-2 flex-wrap">
                   <strong className="text-sm">{w.name}</strong>
-                  {w.is_admin && <AdminBadge />}
+                  {w.roles
+                    .filter((role) => LEADERSHIP_ROLES.includes(role))
+                    .map((role) => (
+                      <RoleBadge key={role} role={role} />
+                    ))}
                 </div>
               </td>
               <td className="py-3 px-2 border-b border-paper-line font-mono text-xs text-dim-text">{w.email}</td>
@@ -46,9 +60,9 @@ export default function WardenTable({ wardens, currentUserId, onViewReports, onE
                   <WardenActionsMenu
                     warden={w}
                     currentUserId={currentUserId}
+                    canManage={canManage}
                     onViewReports={onViewReports}
                     onEdit={onEdit}
-                    onToggleAdmin={onToggleAdmin}
                     onRevoke={onRevoke}
                     onReinstate={onReinstate}
                   />

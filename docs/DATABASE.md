@@ -4,15 +4,15 @@
 
 ```
 ┌──────────┐       ┌────────────────┐       ┌──────────────┐
-│  users   │       │ refresh_tokens │       │    roster     │
+│  users   │       │    sessions    │       │    roster     │
 ├──────────┤       ├────────────────┤       ├──────────────┤
-│ id (PK)  │──┐    │ id (PK)        │       │ id (PK)      │
-│ email    │  ├───>│ user_id (FK)   │       │ date (UNIQUE)│
-│ password │  │    │ token_hash     │       │ putera_id(FK)│──┐
-│ name     │  │    │ expires_at     │       │ puteri_id(FK)│──┤
-│ role     │  │    │ revoked        │       │ updated_by   │  │
-│ hostel   │  │    └────────────────┘       └──────────────┘  │
-│ status   │  │                                                │
+│ id (PK)  │──┐    │ token_hash (PK)│       │ id (PK)      │
+│ zitadel  │  ├───>│ user_id (FK)   │       │ date (UNIQUE)│
+│ roles    │  │    │ expires_at     │       │ putera_id(FK)│──┐
+│ role     │  │    │ revoked_at     │       │ puteri_id(FK)│──┤
+│ is_admin │  │    │ idp tokens enc │       │ updated_by   │  │
+│ hostel   │  │    │ iam caps cache │       └──────────────┘  │
+│ status   │  │    └────────────────┘                          │
 └──────────┘  │    ┌──────────────┐    ┌──────────────┐       │
               │    │   reports    │    │report_ratings│       │
               ├───>│ id (PK)      │───>│ id (PK)      │       │
@@ -40,17 +40,43 @@
 | Column | Type | Notes |
 |--------|------|-------|
 | `id` | UUID PK | Auto-generated |
-| `email` | VARCHAR(255) UNIQUE | Login identifier |
-| `password_hash` | VARCHAR(255) | bcrypt hash |
-| `name` | VARCHAR(255) | Full name |
-| `role` | VARCHAR(20) | `admin` or `warden` (warden = warden membership) |
-| `is_admin` | BOOLEAN | Independent admin privilege; a warden with `is_admin = true` is a dual admin+warden |
+| `zitadel_sub` | VARCHAR(64) UNIQUE | MITS Account subject; nullable for legacy rows |
+| `email` | VARCHAR(255) UNIQUE | Projected from MITS Account |
+| `name` | VARCHAR(255) | Projected from MITS Account |
+| `roles` | JSONB | Cached IAM/Zitadel role keys (`["guru_biasa","warden"]`) |
+| `role` | VARCHAR(20) | Cached UI projection: `admin` or `warden` |
+| `is_admin` | BOOLEAN | Cached projection: `roles ∩ {ketua_warden, admin_sekolah}` |
+| `email_verified` | BOOLEAN | From the ID token when present |
 | `hostel` | VARCHAR(20) | `Asrama Putera` / `Asrama Puteri` / NULL for admin |
-| `status` | VARCHAR(20) | `active` or `revoked` |
-| `must_change_password` | BOOLEAN | True if admin-generated password |
+| `status` | VARCHAR(20) | `active` or `revoked` (local access cache) |
 | `last_login_at` | TIMESTAMPTZ | |
 | `created_at` | TIMESTAMPTZ | |
 | `updated_at` | TIMESTAMPTZ | |
+
+`password_hash` and `must_change_password` are legacy columns. They are kept
+nullable/ignored for one release so a rollback is possible, then dropped by the
+cleanup migration. The new flow never reads or writes them.
+
+### `sessions`
+
+| Column | Type | Notes |
+|--------|------|-------|
+| `token_hash` | VARCHAR(64) PK | sha256 of the cookie token |
+| `user_id` | UUID FK→users | Cascade delete |
+| `created_at` | TIMESTAMPTZ | |
+| `expires_at` | TIMESTAMPTZ | 12h admin / 7d warden |
+| `revoked_at` | TIMESTAMPTZ | Logout or role removal |
+| `last_used_at` | TIMESTAMPTZ | Throttled to 5 minutes |
+| `user_agent` / `ip` | VARCHAR | Audit hints |
+| `idp_access_token_enc` | TEXT | Fernet-encrypted Zitadel access token |
+| `idp_refresh_token_enc` | TEXT | Fernet-encrypted refresh token |
+| `idp_access_expires_at` | TIMESTAMPTZ | Refresh threshold |
+| `idp_scope` | VARCHAR(500) | Token response scope |
+| `iam_capabilities` | JSONB | Cached IAM `/me` response |
+| `iam_checked_at` | TIMESTAMPTZ | 60-second capability cache |
+
+The plaintext cookie token is never stored. IdP tokens are encrypted with a
+key derived from `APP_SECRET` and are cleared on logout/revocation.
 
 ### `roster`
 
@@ -115,16 +141,10 @@ Immutable audit trail.
 | `note` | TEXT | Optional admin note |
 | `created_at` | TIMESTAMPTZ | |
 
-### `refresh_tokens`
+### `refresh_tokens` (legacy)
 
-| Column | Type | Notes |
-|--------|------|-------|
-| `id` | UUID PK | |
-| `user_id` | UUID FK→users | Cascade delete |
-| `token_hash` | VARCHAR(255) | SHA-256 of raw token |
-| `expires_at` | TIMESTAMPTZ | |
-| `revoked` | BOOLEAN | |
-| `created_at` | TIMESTAMPTZ | |
+The pre-IAM refresh-token table. It is no longer read or written and is
+dropped by the cleanup migration after the new flow has been verified.
 
 ## Migrations
 

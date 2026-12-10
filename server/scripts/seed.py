@@ -1,16 +1,12 @@
-"""
-Seed script - create admin users and optional demo wardens.
+"""Create local demo rows for UI development.
+
+Real users come from MITS Account / Zitadel. These demo rows have no
+``zitadel_sub``; they only make the local admin/warden screens render with
+data. A later real login with the same email adopts the row.
 
 Usage:
-    uv run scripts/seed.py --name "Name" --email "email@example.com" --password "pass123"
-    uv run scripts/seed.py --wardens --password "pass123"
-
-Options:
-    --name      Full name (required)
-    --email     Email address (required)
-    --password  Password (required)
-    --role      Role (default: admin)
-    --wardens   Seed 3 Asrama Putera + 3 Asrama Puteri demo wardens
+    uv run scripts/seed.py --name "Name" --email "email@example.com" --roles warden --hostel "Asrama Putera"
+    uv run scripts/seed.py --wardens
 """
 
 import argparse
@@ -18,9 +14,10 @@ import asyncio
 
 from sqlalchemy import select
 
+from app.config import settings
 from app.database import get_session_maker
 from app.models import User
-from app.utils.security import hash_password
+from app.services.auth_service import role_projection
 
 DEMO_WARDENS = [
     ("Ahmad Fauzi", "warden.putera1@example.com", "Asrama Putera"),
@@ -32,67 +29,65 @@ DEMO_WARDENS = [
 ]
 
 
-async def seed(name: str, email: str, password: str, role: str = "admin"):
+async def _create(
+    *,
+    name: str,
+    email: str,
+    roles: list[str],
+    hostel: str | None,
+) -> None:
+    email = email.strip().lower()
+    role, is_admin, _ = role_projection(roles, settings)
     async_session = get_session_maker()
     async with async_session() as db:
-        result = await db.execute(
-            select(User).where(User.email == email)
-        )
-        if result.scalar_one_or_none():
+        existing = await db.scalar(select(User).where(User.email == email))
+        if existing is not None:
             print(f"User '{email}' already exists. Skipping.")
             return
-
         db.add(
             User(
+                zitadel_sub=None,
                 email=email,
-                password_hash=hash_password(password),
                 name=name,
+                roles=sorted(set(roles)),
                 role=role,
+                is_admin=is_admin,
+                hostel=hostel,
                 status="active",
             )
         )
         await db.commit()
+        print(f"Created demo user: {name} <{email}> ({', '.join(roles)})")
 
-        print(f"Created {role}: {name} <{email}>")
 
-
-async def seed_wardens(password: str):
-    async_session = get_session_maker()
-    async with async_session() as db:
-        created = 0
-        for name, email, hostel in DEMO_WARDENS:
-            result = await db.execute(
-                select(User).where(User.email == email)
-            )
-            if result.scalar_one_or_none():
-                print(f"Warden '{email}' already exists. Skipping.")
-                continue
-
-            db.add(
-                User(
-                    email=email,
-                    password_hash=hash_password(password),
-                    name=name,
-                    role="warden",
-                    hostel=hostel,
-                    status="active",
-                )
-            )
-            created += 1
-        await db.commit()
-        print(f"Created {created} demo wardens (3 putera + 3 puteri).")
+async def seed_wardens() -> None:
+    for name, email, hostel in DEMO_WARDENS:
+        await _create(
+            name=name,
+            email=email,
+            roles=["guru_biasa", "warden"],
+            hostel=hostel,
+        )
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Seed admin user and/or demo wardens")
+    parser = argparse.ArgumentParser(description="Seed local demo users")
     parser.add_argument("--name", help="Full name")
     parser.add_argument("--email", help="Email address")
-    parser.add_argument("--password", required=True, help="Password")
-    parser.add_argument("--role", default="admin", help="Role (default: admin)")
-    parser.add_argument("--wardens", action="store_true", help="Seed 3 putera + 3 puteri demo wardens")
+    parser.add_argument("--roles", default="warden", help="Comma-separated roles")
+    parser.add_argument("--hostel", choices=["Asrama Putera", "Asrama Puteri"])
+    parser.add_argument("--wardens", action="store_true", help="Seed demo wardens")
     args = parser.parse_args()
 
     if args.wardens:
-        asyncio.run(seed_wardens(args.password))
+        asyncio.run(seed_wardens())
     if args.name and args.email:
-        asyncio.run(seed(args.name, args.email, args.password, args.role))
+        roles = [role.strip() for role in args.roles.split(",") if role.strip()]
+        asyncio.run(
+            _create(
+                name=args.name,
+                email=args.email,
+                roles=roles,
+                hostel=args.hostel,
+            )
+        )

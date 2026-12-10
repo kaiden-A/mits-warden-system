@@ -1,69 +1,64 @@
 # Email Service
 
-Uses Motion-U's email API (`/api/v1/emails/send-html`) to send HTML emails.
+Outbound email uses **Brevo** over HTTPS. The sender must be verified in the
+Brevo account. Messages are Jinja2 templates with an HTML part and a plain-text
+part in `server/app/email_templates/`.
 
 ## Configuration
 
 ```bash
-MOTIONU_API_URL=https://api.motionukict.com/
-MOTIONU_API_KEY=your-api-key-here
-FRONTEND_URL=http://localhost:3000
+BREVO_API_KEY=xkeysib-...
+EMAIL_FROM=info@elysiaa.com
+EMAIL_FROM_NAME=Mits Warden
+EMAIL_ENABLED=true
+DEV_EMAIL_RECIPIENTS=
+# FRONTEND_URL is optional; it defaults to APP_URL
 ```
 
-## Email Triggers
+- `EMAIL_ENABLED=false` (or a missing key) logs the rendered text instead of
+  sending.
+- `DEV_EMAIL_RECIPIENTS` redirects every dev email to one address and adds a
+  visible DEV banner.
 
-### 1. Warden Welcome
+## Current trigger
 
-**Trigger:** `POST /api/wardens` — after admin creates a new warden.
+### Warden appointed
 
-**To:** The new warden's email
+**When:** `POST /api/wardens` creates a warden, or `PATCH
+/api/wardens/{id}/status` reinstates one with `changed: true`.
 
-**Content:**
-- Congratulations message
-- Hostel assignment
-- Login credentials (email + temp password)
-- "Log Masuk ke Sistem" button linking to frontend login page
-- Note to change password on first login
-
-**Template:** `server/app/email_templates/warden_welcome.html`
-
-### 2. Substitution Notice
-
-**Trigger:** `POST /api/reports/{id}/submit` or `POST /api/reports` (with `status=submitted`) when `is_substitution=True`.
-
-**To:** The duty warden (the person rostered for that shift)
-
-**Condition:** Only sent when `is_substitution=True` (submitter ≠ duty warden).
+**To:** The warden's MITS Account email.
 
 **Content:**
-- Notification that someone submitted a report on their behalf
-- Date, hostel, and who submitted it
-- Reminder to check the system
 
-**Template:** `server/app/email_templates/substitution_notice.html`
+- Congratulations and hostel assignment.
+- “Log masuk menggunakan akaun MITS anda.”
+- A “Log Masuk dengan MITS Account” button.
+- No password and no temporary credential.
+
+**Template:** `server/app/email_templates/warden_welcome.html` + `.txt`.
+
+Email is best-effort: a failed send is logged and does not fail the
+appointment. A future substitution notice can reuse `send_email()` and a new
+template pair.
 
 ## Architecture
 
 ```
 app/services/email_service.py
-├── send_email()              # Core: POST to Motion-U API
-├── _render_template()        # Simple {{ var }} replacement
-├── notify_warden_created()   # Welcome email wrapper
-└── notify_substitution()     # Substitution notice wrapper
+├── send_email()              # Brevo HTTPS POST, HTML + text
+├── render_email()            # Jinja2 render of <name>.html/.txt
+├── parse_from()              # "Name <email>" support
+└── notify_warden_created()   # Appointment wrapper
 ```
 
-Emails are **fire-and-forget**: failures are logged but never block the API response.
+## Adding a new email
 
-## Adding a New Email
-
-1. Create template in `server/app/email_templates/`
-2. Add render + send function in `email_service.py`
-3. Call it from the appropriate router or service
+1. Add `<name>.html` and `<name>.txt` in `server/app/email_templates/`.
+2. Add a wrapper in `email_service.py` using `render_email()` and `send_email()`.
+3. Call it after the business transaction; log failure, do not fail the request.
 
 ## Sender
 
-All emails use `mail@mitsklang.edu.my` as the sender.
-
-## Template Language
-
-Templates use `{{ variable }}` placeholders replaced by Python `str.replace()` — no Jinja2 dependency needed.
+`EMAIL_FROM` / `EMAIL_FROM_NAME`. The address or domain must be verified in
+Brevo. All messages currently use `info@elysiaa.com` in development.
