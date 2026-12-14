@@ -63,7 +63,7 @@ async function loadLogoDataUrl(): Promise<string | null> {
   }
 }
 
-interface ReportDetail {
+export interface ReportDetail {
   id: string;
   date: string;
   hostel: string;
@@ -83,7 +83,7 @@ interface ReportDetail {
 function drawHeader(doc: jsPDF, logo: string | null, date: string, timeStr: string): void {
   if (logo) {
     try {
-      doc.addImage(logo, 'JPEG', 7, 6, 16, 14);
+      doc.addImage(logo, 'PNG', 7, 6, 16, 14);
     } catch {
       /* optional */
     }
@@ -209,10 +209,15 @@ function drawReport(doc: jsPDF, logo: string | null, r: ReportDetail): void {
   drawSignatureFooter(doc, contentBottom, r.submitted_by?.name || r.submitted_by_name || '—');
 }
 
-export async function buildDailyReportPdf(options: { date: string; reports: ReportDetail[] }): Promise<jsPDF> {
+export async function buildDailyReportPdf(options: {
+  date: string;
+  reports: ReportDetail[];
+  /** Pass a data URL when running outside the browser (Node archive export). */
+  logoDataUrl?: string | null;
+}): Promise<jsPDF> {
   const { reports } = options;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const logo = await loadLogoDataUrl();
+  const logo = options.logoDataUrl === undefined ? await loadLogoDataUrl() : options.logoDataUrl;
 
   reports.forEach((r, i) => {
     if (i > 0) doc.addPage();
