@@ -6,11 +6,12 @@ Sistem pengurusan laporan tugasan warden untuk MITS Klang. Backend FastAPI + fro
 
 | Layer | Technology |
 |-------|-----------|
-| Backend | Python 3.14+, FastAPI, SQLAlchemy 2.0 (async) |
+| Backend | Python 3.13+, FastAPI, SQLAlchemy 2.0 (async) |
 | Database | PostgreSQL (Neon serverless) |
 | Migrations | Alembic |
-| Auth | JWT (access + refresh token rotation) |
-| Email | Motion-U API |
+| Auth | MITS Account via Zitadel OIDC PKCE + server-side sessions |
+| Authorization | MITS IAM roles (`warden`, `ketua_warden`, `admin_sekolah`) |
+| Email | Brevo transactional email |
 | Frontend | Next.js 16, TypeScript, Tailwind CSS |
 
 ## Quick Start
@@ -29,6 +30,9 @@ npm install
 npm run dev
 ```
 
+The browser talks to the Next origin. Next rewrites `/api/*` to FastAPI, so the
+session cookie stays on one origin.
+
 ## Documentation
 
 All documentation is in [docs/](./docs/):
@@ -39,10 +43,12 @@ All documentation is in [docs/](./docs/):
 | [SETUP.md](./docs/SETUP.md) | Local development setup |
 | [API.md](./docs/API.md) | Full API reference |
 | [DATABASE.md](./docs/DATABASE.md) | Schema, tables, migrations |
-| [AUTH.md](./docs/AUTH.md) | Login, JWT, token rotation, RBAC |
-| [EMAIL.md](./docs/EMAIL.md) | Email service (Motion-U integration) |
+| [AUTH.md](./docs/AUTH.md) | MITS Account login, sessions, roles |
+| [IAM-INTEGRATION.md](./docs/IAM-INTEGRATION.md) | Add/remove warden through MITS IAM |
+| [EMAIL.md](./docs/EMAIL.md) | Brevo email service |
 | [DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Production deployment |
 
 ## Environment Variables
 
-See `.env.example` for all required variables.
+See [server/.env.example](./server/.env.example) and
+[client/.env.example](./client/.env.example). Never commit `.env` files.

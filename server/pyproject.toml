@@ -12,11 +12,35 @@ dependencies = [
     "alembic>=1.14.0",
     "pydantic[email-validator]>=2.10.0",
     "pydantic-settings>=2.7.0",
-    "pyjwt>=2.10.0",
-    "bcrypt>=4.0.0",
+    "pyjwt[crypto]>=2.10.0",
+    "cryptography>=42.0",
+    "jinja2>=3.1",
     "python-dotenv>=1.0.0",
     "httpx>=0.28.0",
 ]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-asyncio>=0.24", "ruff>=0.8", "pyright>=1.1.400"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 110
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E501"]
+
+[tool.pyright]
+include = ["app", "tests", "alembic"]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "basic"
 
 [build-system]
 requires = ["setuptools>=64.0"]

@@ -1,10 +1,11 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, Index, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Index, String, text
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.config import settings
 from app.database import Base
 
 
@@ -14,21 +15,30 @@ class User(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
+    # Zitadel subject. Nullable so an older local row can be adopted by email on
+    # first login; every user created by the new flow has one.
+    zitadel_sub: Mapped[str | None] = mapped_column(
+        String(64), unique=True, nullable=True
+    )
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
+
+    # Cached projection of the IAM/Zitadel roles. IAM is the source of truth;
+    # these columns exist so report/roster queries keep working.
+    roles: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb")
+    )
     role: Mapped[str] = mapped_column(
         String(20), nullable=False, default="warden"
     )
     is_admin: Mapped[bool] = mapped_column(
         default=False, nullable=False
     )
+    email_verified: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+
     hostel: Mapped[str | None] = mapped_column(String(20), nullable=True)
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default="active"
-    )
-    must_change_password: Mapped[bool] = mapped_column(
-        default=False, nullable=False
     )
     last_login_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -45,7 +55,11 @@ class User(Base):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
-    refresh_tokens = relationship("RefreshToken", back_populates="user")
+    sessions = relationship("Session", back_populates="user")
+
+    @property
+    def is_warden(self) -> bool:
+        return settings.WARDEN_ROLE in (self.roles or [])
 
     __table_args__ = (
         CheckConstraint(

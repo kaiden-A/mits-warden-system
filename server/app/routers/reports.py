@@ -3,7 +3,6 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
@@ -32,11 +31,6 @@ def _build_ratings_map(ratings: list[ReportRating]) -> dict:
 
 
 def _build_report_read(report: Report, ratings: list[ReportRating], logs: list[ApprovalLog]) -> ReportRead:
-    submitter = {"id": report.submitted_by, "name": ""}
-    duty_warden = {"id": report.duty_warden_id, "name": ""}
-    reviewer = None
-    flagger = None
-
     return ReportRead(
         id=report.id,
         date=report.date,
