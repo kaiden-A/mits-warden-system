@@ -1,17 +1,20 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 
 
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
+class MeOut(BaseModel):
+    id: str
+    email: str
+    name: str
+    role: str
+    is_admin: bool
+    is_warden: bool
+    roles: list[str]
+    hostel: str | None = None
+    status: str
+    can_assign: list[str] = []
+    can_revoke: list[str] = []
+    iam_ready: bool = False
 
 
-class TokenResponse(BaseModel):
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-    expires_in: int = 900
-
-
-class RefreshRequest(BaseModel):
-    refresh_token: str
+class LogoutResponse(BaseModel):
+    logoutUrl: str | None = None

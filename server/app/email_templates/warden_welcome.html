@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ms">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to Log Tugas</title>
+    <title>Anda dilantik sebagai Warden</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f4f4f4;font-family:Arial,sans-serif;">
     <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f4;padding:20px;">
@@ -12,37 +12,39 @@
                 <table width="600" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:8px;overflow:hidden;">
                     <tr>
                         <td style="background-color:#0B4A2E;padding:30px;text-align:center;">
-                            <h1 style="color:#ffffff;margin:0;font-size:24px;">Selamat Datang ke Log Tugas</h1>
+                            <h1 style="color:#ffffff;margin:0;font-size:24px;">Anda kini Warden Log Tugas</h1>
                         </td>
                     </tr>
                     <tr>
                         <td style="padding:30px;">
                             <p style="font-size:16px;color:#333333;">Assalamualaikum dan Salam Sejahtera {{ name }},</p>
                             <p style="font-size:16px;color:#333333;line-height:1.6;">
-                                Tahniah! Anda telah didaftarkan sebagai <strong>Warden</strong> di
+                                Anda telah dilantik sebagai <strong>Warden</strong> di
                                 <strong>{{ hostel }}</strong> untuk Sistem Log Tugas Warden.
                             </p>
                             <p style="font-size:16px;color:#333333;line-height:1.6;">
-                                Anda kini boleh log masuk ke sistem menggunakan kelayakan berikut:
+                                Log masuk menggunakan akaun MITS anda. Tiada kata laluan
+                                berasingan untuk sistem ini.
                             </p>
                             <table width="100%" cellpadding="10" cellspacing="0" style="background-color:#f9f9f9;border-radius:6px;margin:15px 0;">
                                 <tr>
-                                    <td style="font-size:14px;color:#555555;width:100px;">Email:</td>
+                                    <td style="font-size:14px;color:#555555;width:110px;">Akaun MITS:</td>
                                     <td style="font-size:14px;color:#333333;font-weight:bold;">{{ email }}</td>
                                 </tr>
                                 <tr>
-                                    <td style="font-size:14px;color:#555555;">Password:</td>
-                                    <td style="font-size:14px;color:#333333;font-weight:bold;">{{ password }}</td>
+                                    <td style="font-size:14px;color:#555555;">Asrama:</td>
+                                    <td style="font-size:14px;color:#333333;font-weight:bold;">{{ hostel }}</td>
                                 </tr>
                             </table>
                             <p style="font-size:14px;color:#888888;line-height:1.5;">
-                                Anda dikehendaki menukar kata laluan selepas log masuk pertama kali.
-                                Sila pastikan anda melengkapkan laporan tugasan setiap hari mengikut jadual yang telah ditetapkan.
+                                Sila pastikan anda melengkapkan laporan tugasan setiap hari
+                                mengikut jadual yang telah ditetapkan. Jika anda tidak boleh
+                                log masuk, hubungi pentadbir sekolah.
                             </p>
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td align="center" style="padding:20px 0;">
-                                        <a href="{{ login_url }}" style="display:inline-block;background-color:#0B4A2E;color:#ffffff;padding:14px 40px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:bold;">Log Masuk ke Sistem</a>
+                                        <a href="{{ login_url }}" style="display:inline-block;background-color:#0B4A2E;color:#ffffff;padding:14px 40px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:bold;">Log Masuk dengan MITS Account</a>
                                     </td>
                                 </tr>
                             </table>

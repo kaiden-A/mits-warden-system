@@ -1,0 +1,15 @@
+Assalamualaikum dan Salam Sejahtera {{ name }},
+
+Anda telah dilantik sebagai Warden di {{ hostel }} untuk Sistem Log Tugas Warden.
+
+Log masuk menggunakan akaun MITS anda. Tiada kata laluan berasingan untuk sistem ini.
+
+Akaun MITS: {{ email }}
+Asrama: {{ hostel }}
+
+Sila pastikan anda melengkapkan laporan tugasan setiap hari mengikut jadual yang telah ditetapkan. Jika anda tidak boleh log masuk, hubungi pentadbir sekolah.
+
+Log masuk: {{ login_url }}
+
+Sistem Log Tugas Warden - MITSAI
+Emel ini dihasilkan secara automatik. Sila jangan balas emel ini.

@@ -19,4 +19,8 @@ __pycache__/
 .DS_Store
 *.log
 
+
+# Local data archives (contain student/staff PII)
 report-2026/
+report-*/
+

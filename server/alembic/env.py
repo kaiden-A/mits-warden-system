@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.config import settings
 from app.database import Base
-from app.models import user, token, roster, report
+from app.models import user, session, roster, report
 
 config = context.config
 if config.config_file_name is not None:
