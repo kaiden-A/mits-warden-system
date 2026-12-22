@@ -18,3 +18,5 @@ __pycache__/
 *.pem
 .DS_Store
 *.log
+
+report-2026/
