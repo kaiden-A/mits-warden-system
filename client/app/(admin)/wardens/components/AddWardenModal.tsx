@@ -9,7 +9,7 @@ import type { AddWardenPayload, DelegatedUser } from '../types';
 const ROLE_LABELS: Record<string, string> = {
   warden: 'Warden',
   ketua_warden: 'Ketua Warden',
-  admin_sekolah: 'Admin Sekolah',
+  pentadbir: 'Pentadbir',
   guru_biasa: 'Guru',
   guru_disiplin: 'Guru Disiplin',
 };

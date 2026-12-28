@@ -10,7 +10,7 @@ Sistem pengurusan laporan tugasan warden untuk MITS Klang. Backend FastAPI + fro
 | Database | PostgreSQL (Neon serverless) |
 | Migrations | Alembic |
 | Auth | MITS Account via Zitadel OIDC PKCE + server-side sessions |
-| Authorization | MITS IAM roles (`warden`, `ketua_warden`, `admin_sekolah`) |
+| Authorization | MITS IAM roles (`warden`, `ketua_warden`, `pentadbir`) |
 | Email | Brevo transactional email |
 | Frontend | Next.js 16, TypeScript, Tailwind CSS |
 

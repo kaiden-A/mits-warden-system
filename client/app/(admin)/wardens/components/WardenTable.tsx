@@ -4,7 +4,7 @@ import { RoleBadge, StatusBadge } from './Badges';
 import WardenActionsMenu from './WardenActionsMenu';
 import type { Warden } from '../types';
 
-const LEADERSHIP_ROLES = ['ketua_warden', 'admin_sekolah'];
+const LEADERSHIP_ROLES = ['ketua_warden', 'pentadbir'];
 
 export default function WardenTable({
   wardens,

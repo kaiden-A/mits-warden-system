@@ -37,8 +37,8 @@ export default function Sidebar({ mode, navItems }: { mode: string; navItems: Na
   const roles = user?.roles ?? [];
   const roleLabel = roles.includes('super_admin')
     ? 'Super Admin'
-    : roles.includes('admin_sekolah')
-      ? 'Admin Sekolah'
+    : roles.includes('pentadbir')
+      ? 'Pentadbir'
       : roles.includes('ketua_warden')
         ? 'Ketua Warden'
         : roles.includes('warden')

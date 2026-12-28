@@ -3,7 +3,7 @@
 const ROLE_LABELS: Record<string, string> = {
   warden: 'Warden',
   ketua_warden: 'Ketua Warden',
-  admin_sekolah: 'Admin Sekolah',
+  pentadbir: 'Pentadbir',
   guru_biasa: 'Guru',
   guru_disiplin: 'Guru Disiplin',
 };
@@ -16,7 +16,7 @@ export function RoleBadge({
   size?: 'normal' | 'sm';
 }) {
   const label = ROLE_LABELS[role] ?? role;
-  const leadership = role === 'ketua_warden' || role === 'admin_sekolah';
+  const leadership = role === 'ketua_warden' || role === 'pentadbir';
   return (
     <span
       className={`inline-flex items-center gap-1 font-mono font-semibold tracking-widest uppercase px-2 py-0.5 border border-current rounded-[2px] leading-none whitespace-nowrap ${

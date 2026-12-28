@@ -45,7 +45,8 @@
 | `name` | VARCHAR(255) | Projected from MITS Account |
 | `roles` | JSONB | Cached IAM/Zitadel role keys (`["guru_biasa","warden"]`) |
 | `role` | VARCHAR(20) | Cached UI projection: `admin` or `warden` |
-| `is_admin` | BOOLEAN | Cached projection: `roles ∩ {ketua_warden, admin_sekolah}` |
+| `is_admin` | BOOLEAN | Cached projection: `roles ∩ {ketua_warden, pentadbir, super_admin}` |
+| `archived_at` | TIMESTAMPTZ | Set on read-only historical users restored from the 2026 archive |
 | `email_verified` | BOOLEAN | From the ID token when present |
 | `hostel` | VARCHAR(20) | `Asrama Putera` / `Asrama Puteri` / NULL for admin |
 | `status` | VARCHAR(20) | `active` or `revoked` (local access cache) |

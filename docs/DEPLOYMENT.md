@@ -43,8 +43,8 @@ ZITADEL_PROJECT_ID=<project-id>
 ZITADEL_ORG_ID=<mits-org-id>
 ZITADEL_REDIRECT_URI=https://<client-domain>/api/auth/callback
 ZITADEL_POST_LOGOUT_URI=https://<client-domain>/login
-ZITADEL_REQUIRED_ROLE=warden,ketua_warden,admin_sekolah,super_admin
-ADMIN_ROLES=ketua_warden,admin_sekolah,super_admin
+ZITADEL_REQUIRED_ROLE=warden,ketua_warden,pentadbir,super_admin
+ADMIN_ROLES=ketua_warden,pentadbir,super_admin
 WARDEN_ROLE=warden
 
 MITS_IAM_BASE_URL=https://mits-iam.elysiaa.com
@@ -98,13 +98,14 @@ The Vercel region should stay `sin1` (see `client/vercel.json`).
 1. In **MITS IAM → Aplikasi**, register `Sistem Laporan Warden` with:
    - callbacks: local + production `/api/auth/callback`
    - post-logout: local + production `/login`
-   - accepted roles: `warden`, `ketua_warden`, `admin_sekolah`
+   - accepted roles: `warden`, `ketua_warden`, `pentadbir`
 2. In the app’s **Jawatan** tab:
    - **Jawatan yang boleh diberikan**: `warden`
    - **Hanya pemegang jawatan ini boleh mengurus**: `ketua_warden`
 3. Copy the client ID into `ZITADEL_CLIENT_ID`.
-4. Ensure `warden` and `ketua_warden` are in the MITS project grant. The IAM
-   bot cannot write the grant; an owner-org ORG_OWNER must add them.
+4. Ensure `warden`, `ketua_warden`, and `pentadbir` are in the MITS project
+   grant. The IAM bot cannot write the grant; an owner-org ORG_OWNER must add
+   them. `super_admin` is a platform-level role and is not grantable via IAM.
 5. Ensure the OIDC app issues **JWT access tokens** and asserts project roles.
 
 ## Brevo

@@ -44,7 +44,7 @@ Browser                         Next (same origin)              FastAPI
 |---|---|
 | `warden` | Warden dashboard, reports, history |
 | `ketua_warden` | Management UI + appoint/remove wardens (IAM delegator) |
-| `admin_sekolah` | Management UI; cannot appoint/remove wardens unless IAM allows it |
+| `pentadbir` | Management UI; cannot appoint/remove wardens unless IAM allows it |
 | `super_admin` | Full management UI; platform-level override |
 | dual `ketua_warden` + `warden` | Both modes; sidebar switcher |
 
@@ -58,7 +58,7 @@ The local `users.role` and `users.is_admin` columns are a **cached projection**
 of the IAM roles. They exist so the report/roster queries keep working. IAM is
 the source of truth.
 
-- `is_admin = roles ∩ {ketua_warden, admin_sekolah}`
+- `is_admin = roles ∩ {ketua_warden, pentadbir}`
 - `is_warden = "warden" in roles`
 - `role = "admin"` when admin-only, `"warden"` when warden or dual.
 
@@ -97,7 +97,7 @@ Returns the user, roles, hostel, and the IAM capabilities the UI needs:
 ```
 
 `can_assign` / `can_revoke` come from MITS IAM `/me`. `[]` is normal for a
-normal warden or an `admin_sekolah`; it is not an error. `iam_ready: false`
+normal warden or an `pentadbir`; it is not an error. `iam_ready: false`
 means the IAM call is temporarily unavailable — hide the management buttons.
 
 ## Logout
@@ -126,8 +126,8 @@ ZITADEL_PROJECT_ID=<project-id>
 ZITADEL_ORG_ID=<mits-org-id>
 ZITADEL_REDIRECT_URI=http://localhost:3000/api/auth/callback
 ZITADEL_POST_LOGOUT_URI=http://localhost:3000/login
-ZITADEL_REQUIRED_ROLE=warden,ketua_warden,admin_sekolah,super_admin
-ADMIN_ROLES=ketua_warden,admin_sekolah,super_admin
+ZITADEL_REQUIRED_ROLE=warden,ketua_warden,pentadbir,super_admin
+ADMIN_ROLES=ketua_warden,pentadbir,super_admin
 WARDEN_ROLE=warden
 
 APP_SECRET=<32+ random chars>

@@ -3,7 +3,7 @@ from app.services.auth_service import role_projection
 
 SETTINGS = Settings(
     DATABASE_URL="postgresql://user:pass@localhost/test",
-    ADMIN_ROLES="ketua_warden,admin_sekolah,super_admin",
+    ADMIN_ROLES="ketua_warden,pentadbir,super_admin",
     WARDEN_ROLE="warden",
 )
 
@@ -28,8 +28,12 @@ def test_ketua_only_projection() -> None:
     assert role_projection(["ketua_warden"], SETTINGS) == ("admin", True, False)
 
 
-def test_admin_sekolah_projection() -> None:
-    assert role_projection(["admin_sekolah"], SETTINGS) == ("admin", True, False)
+def test_pentadbir_projection() -> None:
+    assert role_projection(["pentadbir"], SETTINGS) == ("admin", True, False)
+
+
+def test_removed_admin_sekolah_has_no_app_role() -> None:
+    assert role_projection(["admin_sekolah"], SETTINGS) == ("warden", False, False)
 
 
 def test_super_admin_projection() -> None:

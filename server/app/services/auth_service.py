@@ -110,6 +110,8 @@ async def upsert_user_from_claims(
         existing = await db.scalar(
             select(User).where(func.lower(User.email) == email)
         )
+        if existing is not None and existing.archived_at is not None:
+            raise AuthForbidden("Akaun sejarah tidak boleh digunakan untuk log masuk.")
         if existing is not None and existing.zitadel_sub is None:
             user = existing
             user.zitadel_sub = subject
@@ -234,7 +236,7 @@ async def session_user(
     if row is None or row.revoked_at is not None or row.expires_at <= _now():
         return None
     user = await db.get(User, row.user_id)
-    if user is None or user.status != "active":
+    if user is None or user.status != "active" or user.archived_at is not None:
         return None
 
     if row.last_used_at is None or _now() - row.last_used_at > LAST_USED_THROTTLE:

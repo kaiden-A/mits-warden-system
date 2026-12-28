@@ -115,7 +115,9 @@ async def list_wardens(
     current_user: User = Depends(require_admin),
 ):
     result = await db.execute(
-        select(User).where(User.role == "warden").order_by(User.name)
+        select(User)
+        .where(User.role == "warden", User.archived_at.is_(None))
+        .order_by(User.name)
     )
     wardens = result.scalars().all()
 
@@ -175,6 +177,11 @@ async def create_warden(
         user = await db.scalar(
             select(User).where(func.lower(User.email) == email)
         )
+        if user is not None and user.archived_at is not None:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="E-mel itu milik rekod warden sejarah dan tidak boleh didaftarkan semula.",
+            )
         if user is not None and user.zitadel_sub and user.zitadel_sub != body.user_id:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
@@ -253,7 +260,7 @@ async def update_warden(
     current_user: User = Depends(require_admin),
 ):
     user = await db.get(User, _user_uuid(user_id))
-    if user is None:
+    if user is None or user.archived_at is not None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Warden tidak dijumpai.",
@@ -281,7 +288,7 @@ async def update_warden_status(
     iam: IamClient = Depends(get_iam),
 ):
     user = await db.get(User, _user_uuid(user_id))
-    if user is None:
+    if user is None or user.archived_at is not None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Warden tidak dijumpai.",

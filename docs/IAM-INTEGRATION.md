@@ -18,7 +18,7 @@ performs one additive role operation at a time.
 1. The app is registered under **Aplikasi** in MITS IAM with:
    - Callback: `http://localhost:3000/api/auth/callback` and the production callback.
    - Post-logout: `http://localhost:3000/login` and the production login URL.
-   - Jawatan yang diterima: `warden`, `ketua_warden`, `admin_sekolah`, `super_admin`.
+   - Jawatan yang diterima: `warden`, `ketua_warden`, `pentadbir`, `super_admin`.
    - Jawatan yang boleh diberikan: `warden`.
    - Hanya pemegang jawatan ini boleh mengurus: `ketua_warden`
      (add `super_admin` here if super admins should also appoint wardens).
@@ -95,7 +95,7 @@ PATCH /api/wardens/{id}/status
 
 - A target without `zitadel_sub` is resolved by an exact email search in IAM.
 - Revoking removes only the `warden` role. If the person still holds
-  `ketua_warden` or `admin_sekolah`, their admin access stays.
+  `ketua_warden` or `pentadbir`, their admin access stays.
 - When no accepted role remains, the local status becomes `revoked` and all
   their sessions are revoked.
 - The app blocks revoking your own warden role.
@@ -125,7 +125,7 @@ Common `403` messages:
 
 ## Testing checklist
 
-- [ ] A ketua warden sees “Tambah Warden”; a warden and `admin_sekolah` do not.
+- [ ] A ketua warden sees “Tambah Warden”; a warden and `pentadbir` do not.
 - [ ] Search returns eligible staff only.
 - [ ] Add warden creates the Zitadel role, the local row, and the welcome email.
 - [ ] Add the same warden twice returns success with `changed: false`.
@@ -136,4 +136,4 @@ Common `403` messages:
 - [ ] A revoked ketua loses the buttons within ~60 seconds; a forced write
       returns `403`.
 - [ ] An expired/invalid access token returns `401` and the admin signs in again.
-- [ ] `admin_sekolah` never sees the appointment buttons.
+- [ ] `pentadbir` never sees the appointment buttons.

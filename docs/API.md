@@ -47,7 +47,7 @@ Current user, roles, hostel, and IAM capabilities.
 }
 ```
 
-`can_assign` / `can_revoke` are `[]` for a normal warden or `admin_sekolah`.
+`can_assign` / `can_revoke` are `[]` for a normal warden or `pentadbir`.
 `iam_ready: false` means the IAM call is temporarily unavailable.
 
 ### `POST /api/auth/logout`
@@ -65,13 +65,13 @@ The client must navigate to `logoutUrl`.
 
 ## Wardens (Admin only)
 
-Management roles: `ketua_warden`, `admin_sekolah`, `super_admin`. Appointment
+Management roles: `ketua_warden`, `pentadbir`, `super_admin`. Appointment
 actions additionally require the caller to be in the IAM app’s delegator list
 (`ketua_warden`, optionally `super_admin`).
 
 ### `GET /api/wardens`
 
-List wardens with report stats. `ketua_warden` and `admin_sekolah` may read.
+List wardens with report stats. `ketua_warden` and `pentadbir` may read.
 
 ```json
 {
@@ -140,7 +140,7 @@ Appoint or remove the warden role through IAM and update the local projection.
   role remains, local status becomes `revoked` and all sessions are revoked.
 - `active` calls IAM `POST /users/{userId}/roles/warden`.
 - Self-revocation is rejected with `400`.
-- Requires `ketua_warden`; `admin_sekolah` receives `403`.
+- Requires `ketua_warden`; `pentadbir` receives `403`.
 
 The old `PATCH /api/wardens/{id}/admin` endpoint is removed. Admin status is
 derived from IAM roles; there is no local admin toggle.
